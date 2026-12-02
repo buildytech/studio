@@ -43,6 +43,8 @@ async function exercise(h: HostClient): Promise<void> {
   await h.listMyCredentials()
   await h.putMyCredential("cursor-sdk", "cursor", "k")
   await h.deleteMyCredential("cursor-sdk", "cursor")
+  await h.agentSettings()
+  await h.putAgentSettings({ default: "pi" })
   await h.listTemplates()
   await h.listProjects()
   await h.createProject("A", "vite-svelte-bun")

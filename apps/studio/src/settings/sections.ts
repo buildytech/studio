@@ -9,6 +9,7 @@ import { defineSettingsSections } from "./registry"
 export const SETTINGS_SECTIONS = defineSettingsSections([
   { id: "general", group: "app", order: 10, icon: "sliders", label: "section.general", storage: ["client"], load: () => import("./sections/General") },
   { id: "appearance", group: "app", order: 20, icon: "palette", label: "section.appearance", storage: ["client"], load: () => import("./sections/Appearance") },
+  { id: "agents", group: "agent", order: 5, icon: "bot", label: "section.agents", storage: ["server"], load: () => import("./sections/Agents") },
   { id: "models", group: "agent", order: 10, icon: "bot", label: "section.models", storage: ["server"], load: () => import("./sections/Models") },
   { id: "account", group: "agent", order: 20, icon: "user", label: "section.account", storage: ["server"], load: () => import("./sections/Account") },
   { id: "server", group: "system", order: 10, icon: "server", label: "section.server", storage: ["desktop", "server"], load: () => import("./sections/Server") },

@@ -1,0 +1,43 @@
+import type { AgentStatus } from "@buildy/agent-contract"
+import type { SettingsKey } from "../i18n/settings"
+
+/** The words of an agent status (Settings > Agents and Models and keys); the host sends only the status code. */
+export const AGENT_STATUS_LABEL: Record<AgentStatus, SettingsKey> = {
+  ready: "agents.statusReady",
+  no_key: "agents.statusNoKey",
+  missing_bridge: "agents.statusMissingBridge",
+  sandbox_unavailable: "agents.statusSandbox",
+  provider_key_missing: "agents.statusProviderKey",
+  unavailable: "agents.statusUnavailable",
+}
+
+/** What to do about a status that keeps the agent off (none for ready and the generic unavailable). */
+export const AGENT_STATUS_HINT: Partial<Record<AgentStatus, SettingsKey>> = {
+  no_key: "agents.hintNoKey",
+  missing_bridge: "agents.hintMissingBridge",
+  sandbox_unavailable: "agents.hintSandbox",
+  provider_key_missing: "agents.hintProviderKey",
+}
+
+/** Settings that stay valid after a change: at least one agent on, the default among them. */
+export function nextEnabled(
+  enabled: readonly string[],
+  runtime: string,
+  on: boolean,
+  def: string,
+): { enabled: string[]; default: string } | null {
+  const set = new Set(enabled)
+  if (on) set.add(runtime)
+  else set.delete(runtime)
+  if (set.size === 0) return null
+  const list = [...set]
+  return { enabled: list, default: set.has(def) ? def : list[0]! }
+}
+
+/** The hidden-model list after one model is shown or hidden. */
+export function nextHidden(hidden: readonly string[], modelId: string, visible: boolean): string[] {
+  const set = new Set(hidden)
+  if (visible) set.delete(modelId)
+  else set.add(modelId)
+  return [...set]
+}

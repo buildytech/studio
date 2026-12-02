@@ -35,6 +35,14 @@
     },
     {
       "method": "GET",
+      "path": "/me/agents"
+    },
+    {
+      "method": "PUT",
+      "path": "/me/agents"
+    },
+    {
+      "method": "GET",
       "path": "/templates"
     },
     {

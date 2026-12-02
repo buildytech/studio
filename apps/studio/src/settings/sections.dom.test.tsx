@@ -10,8 +10,8 @@ const section = (id: string, over: Partial<SettingsSection> = {}): SettingsSecti
   ({ id, group: "app", order: 1, icon: "info", label: "section.about", storage: ["client"], load: noop, ...over }) as SettingsSection
 
 describe("built-in sections", () => {
-  test("the starting six, General first, in group order", () => {
-    expect(SETTINGS_SECTIONS.map((s) => s.id)).toEqual(["general", "appearance", "models", "account", "server", "about"])
+  test("the built-in seven, General first, in group order", () => {
+    expect(SETTINGS_SECTIONS.map((s) => s.id)).toEqual(["general", "appearance", "agents", "models", "account", "server", "about"])
     expect(SETTINGS_SECTIONS[0]!.id).toBe(DEFAULT_SETTINGS_SECTION)
   })
 

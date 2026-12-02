@@ -10,6 +10,8 @@ import {
   HOST_REMOTE_ROUTES,
   HOST_SEAM_ROUTES,
   HOST_SESSION_PATH,
+  AgentSettingsPatchSchema,
+  AgentSettingsSchema,
   HostCapabilitiesSchema,
   HostHelloSchema,
   HostTicketSchema,
@@ -43,6 +45,26 @@ describe("desktop host seam (docs/adr/0002)", () => {
     expect(HOST_SEAM_ROUTES.filter((r) => r.sse).map((r) => r.path)).toEqual([
       "/projects/:id/agent/sessions/:sid/events",
     ])
+  })
+
+  test("agent settings: the additive /me/agents routes and body", () => {
+    const keys = HOST_SEAM_ROUTES.map((r) => `${r.method} ${r.path}`)
+    expect(keys).toContain("GET /me/agents")
+    expect(keys).toContain("PUT /me/agents")
+    const s = AgentSettingsSchema.parse({
+      default: "pi",
+      hiddenModels: [],
+      agents: [
+        { runtime: "pi", label: "Pi", enabled: true, status: "ready", detail: "", modelSource: "own-keys", models: [{ id: "a/b", label: "B", provider: "a", hidden: false }], future: 1 },
+        {
+          runtime: "cursor-sdk", label: "Cursor", enabled: false, status: "missing_bridge", detail: "no bridge", modelSource: "runtime", models: [],
+          credential: { providerId: "cursor", label: "Cursor", saved: false },
+        },
+      ],
+    })
+    expect(s.agents[1]!.credential?.saved).toBe(false)
+    expect(() => AgentSettingsSchema.parse({ ...s, agents: [{ ...s.agents[0]!, status: "broken" }] })).toThrow()
+    expect(AgentSettingsPatchSchema.parse({ default: "pi" })).toEqual({ default: "pi" })
   })
 
   test("remote routes are the app's own: hello and the ticket, apart from the Studio's", () => {

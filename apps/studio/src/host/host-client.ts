@@ -1,5 +1,7 @@
 import {
   type AgentCapabilities,
+  type AgentSettings,
+  type AgentSettingsPatch,
   type DesktopConnectInput,
   type DesktopArchive,
   type DesktopArchiveInput,
@@ -143,6 +145,9 @@ export class HttpHostClient {
       `/me/credentials/${encodeURIComponent(runtime)}/${encodeURIComponent(providerId)}`,
       { method: "DELETE" },
     )
+  readonly agentSettings = () => this.request<AgentSettings>("/me/agents")
+  readonly putAgentSettings = (patch: AgentSettingsPatch) =>
+    this.request<AgentSettings>("/me/agents", { method: "PUT", body: JSON.stringify(patch) })
   readonly listTemplates = () => this.request<{ templates: Template[] }>("/templates")
   readonly listProjects = () => this.request<{ projects: Project[] }>("/projects")
   readonly createProject = (

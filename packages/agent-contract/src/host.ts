@@ -50,6 +50,52 @@ export const HostCapabilitiesSchema = z.object({
 })
 export type HostCapabilities = z.infer<typeof HostCapabilitiesSchema>
 
+/**
+ * Settings > Agents (`GET` and `PUT /me/agents`). The host lists only the agents its edition allows. `status` says why
+ * an agent cannot run now: `no_key` (its own key is not saved), `missing_bridge` (cursor-sdk-bridge is not next to the
+ * server binary), `sandbox_unavailable`, `provider_key_missing` (no provider key in the server environment) or
+ * `unavailable`; `detail` is a log-safe sentence. `credential` is the agent's key slot (state only, never the key).
+ * `models` are the models that can run now (the key's own list for Cursor, the keyed providers for Pi), each with
+ * whether the owner hid it from the chat's menu. `PUT` takes any of `enabled`, `default`, `hiddenModels`; an omitted
+ * field stays as it is.
+ */
+export const AgentStatusSchema = z.enum(["ready", "no_key", "missing_bridge", "sandbox_unavailable", "provider_key_missing", "unavailable"])
+export type AgentStatus = z.infer<typeof AgentStatusSchema>
+
+export const AgentEntrySchema = z.object({
+  runtime: z.string().min(1),
+  label: z.string().min(1),
+  enabled: z.boolean(),
+  status: AgentStatusSchema,
+  detail: z.string(),
+  modelSource: z.enum(["runtime", "own-keys"]),
+  credential: z
+    .object({
+      providerId: z.string().min(1),
+      label: z.string().min(1),
+      saved: z.boolean(),
+      masked: z.string().optional(),
+      hint: z.string().optional(),
+    })
+    .optional(),
+  models: z.array(z.object({ id: z.string().min(1), label: z.string(), provider: z.string(), hidden: z.boolean() })),
+})
+export type AgentEntry = z.infer<typeof AgentEntrySchema>
+
+export const AgentSettingsSchema = z.object({
+  default: z.string().min(1),
+  agents: z.array(AgentEntrySchema),
+  hiddenModels: z.array(z.string()),
+})
+export type AgentSettings = z.infer<typeof AgentSettingsSchema>
+
+export const AgentSettingsPatchSchema = z.object({
+  enabled: z.array(z.string()).optional(),
+  default: z.string().optional(),
+  hiddenModels: z.array(z.string()).optional(),
+})
+export type AgentSettingsPatch = z.infer<typeof AgentSettingsPatchSchema>
+
 export type HostSeamRoute = {
   method: "GET" | "POST" | "PUT" | "DELETE"
   /** Express-style path; `:id`/`:sid`/`:rid` are path params. */
@@ -70,6 +116,9 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   { method: "GET", path: "/me/credentials" },
   { method: "PUT", path: "/me/credentials/:runtime/:providerId" },
   { method: "DELETE", path: "/me/credentials/:runtime/:providerId" },
+  /** Settings > Agents: which agents this edition allows, which are on, the default, and the hidden models (additive). */
+  { method: "GET", path: "/me/agents" },
+  { method: "PUT", path: "/me/agents" },
   { method: "GET", path: "/templates" },
   { method: "GET", path: "/projects" },
   { method: "POST", path: "/projects" },
