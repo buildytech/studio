@@ -1,0 +1,85 @@
+import { describe, expect, test } from "bun:test"
+import type { DesktopAdminKey, DesktopConnection } from "@buildy/agent-contract"
+import { ApiError } from "./chat/banner"
+import type { HostClient } from "./host/host-client"
+
+const tick = async (n = 5) => {
+  for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 0))
+}
+const remote: DesktopConnection = {
+  mode: "remote",
+  appVersion: "0.2.17",
+  appProtocol: 1,
+  sshPublicKey: "",
+  target: { address: "203.0.113.5", user: "vibechat-tunnel", hostKeyFingerprint: "SHA256:x", tokenSaved: true },
+}
+
+async function mount(client: Partial<HostClient>, conn: DesktopConnection | null) {
+  const { render } = await import("solid-js/web")
+  const { HostProvider } = await import("./host/context")
+  const ServerTools = (await import("./ServerTools")).default
+  const host = document.createElement("div")
+  document.body.append(host)
+  render(() => <HostProvider client={client as HostClient}><ServerTools conn={conn} /></HostProvider>, host)
+  await tick()
+  return host
+}
+
+describe("ServerTools (Settings > Server)", () => {
+  test("an older server: make the admin key, see the console line, check it, export it", async () => {
+    let key: DesktopAdminKey = { state: "none", address: "203.0.113.5" }
+    const host = await mount(
+      {
+        desktopAdminKey: async () => key,
+        desktopAdminKeyCreate: async () => (key = { state: "added", source: "added", address: "203.0.113.5", fingerprint: "SHA256:adm", consoleCommand: "incus exec vibechat-owner -- cat /var/lib/vibechat/admin-key.pub" }),
+        desktopAdminKeyCheck: async () => (key = { ...key, state: "ready", checkedAt: 1 }),
+        desktopAdminKeyExport: async () => ({ saved: true, file: "/home/me/vibechat-admin-203.0.113.5", sshCommand: 'ssh -i "/home/me/vibechat-admin-203.0.113.5" root@203.0.113.5' }),
+        hostDiagnosticsLogs: async () => ({ kind: "logs", text: "a\nb", source: "journal", at: "x" }),
+      },
+      remote,
+    )
+    expect(host.querySelector("[data-admin-key]")?.getAttribute("data-admin-key")).toBe("none")
+    expect(host.querySelector("[data-admin-export]")).toBeNull()
+    host.querySelector<HTMLButtonElement>("[data-admin-create]")!.click()
+    await tick()
+    expect(host.querySelector("[data-admin-console]")?.textContent).toContain("incus exec vibechat-owner")
+    host.querySelector<HTMLButtonElement>("[data-admin-check]")!.click()
+    await tick()
+    expect(host.querySelector("[data-admin-key]")?.getAttribute("data-admin-key")).toBe("ready")
+    expect(host.querySelector("[data-admin-console]")).toBeNull()
+    host.querySelector<HTMLButtonElement>("[data-admin-export]")!.click()
+    await tick()
+    expect(host.querySelector("[data-admin-ssh]")?.textContent).toBe('ssh -i "/home/me/vibechat-admin-203.0.113.5" root@203.0.113.5')
+
+    host.querySelector<HTMLButtonElement>('[data-diag="logs"]')!.click()
+    await tick()
+    expect(host.querySelector('[data-diag-out="logs"]')?.textContent).toBe("a\nb")
+    host.remove()
+  })
+
+  test("a browser tab: no admin key card, diagnostics with a doctor", async () => {
+    const host = await mount(
+      {
+        desktopAdminKey: async () => {
+          throw new ApiError(404, "nope")
+        },
+        hostDiagnosticsDoctor: async () => ({ kind: "doctor", text: "FAIL sandbox x", ok: false, at: "x" }),
+      },
+      null,
+    )
+    expect(host.querySelector("[data-admin-key]")).toBeNull()
+    host.querySelector<HTMLButtonElement>('[data-diag="doctor"]')!.click()
+    await tick()
+    expect(host.querySelector('[data-diag-out="doctor"]')?.textContent).toContain("FAIL")
+    expect(host.textContent).toContain("Doctor found a FAIL line.")
+    host.remove()
+  })
+
+  test("not connected (the start screen): the admin key without diagnostics", async () => {
+    const host = await mount({ desktopAdminKey: async () => ({ state: "ready", source: "wizard", fingerprint: "SHA256:a" }) }, { ...remote, mode: "local" })
+    expect(host.querySelector("[data-admin-key]")?.getAttribute("data-admin-key")).toBe("ready")
+    expect(host.querySelector("[data-admin-create]")).toBeNull()
+    expect(host.querySelector("[data-diagnostics]")).toBeNull()
+    host.remove()
+  })
+})

@@ -5,10 +5,12 @@ import { ServerSettings } from "../../ServerSettings"
 import type { SettingsSectionProps } from "../registry"
 
 const ServerHelp = lazy(() => import("../../ServerHelp"))
+const ServerTools = lazy(() => import("../../ServerTools"))
 
 /**
- * Server (desktop + server): the desktop app's SSH connection to the server (the same card as the start screen) and
- * the server help (SSH keys, backups). In a plain browser there is no desktop app: only where the Studio comes from.
+ * Server (desktop + server): the desktop app's SSH connection to the server (the same card as the start screen), the
+ * admin key and the diagnostics (ServerTools), and the server help (SSH keys, backups). In a plain browser there is no
+ * desktop app: where the Studio comes from, and the diagnostics.
  */
 export default function Server(props: SettingsSectionProps): JSX.Element {
   return (
@@ -19,12 +21,14 @@ export default function Server(props: SettingsSectionProps): JSX.Element {
           <Box tag="section" class="settings-card">
             <Text class="settings-card-sub">{tset("server.browser")}</Text>
             <Text tag="code" class="settings-masked">{location.origin}</Text>
+            <ServerTools conn={null} />
           </Box>
         }
       >
         {(c) => (
           <>
             <ServerSettings conn={c()} onChange={props.onConnChange} />
+            <ServerTools conn={c()} />
             <ServerHelp conn={c()} />
           </>
         )}

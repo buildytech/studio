@@ -9,6 +9,9 @@ export const SSH_KEY_PATHS = {
   unix: "~/.ssh/id_ed25519",
 } as const
 
+/** Placeholder of the exported admin key file in the commands (the export answers the real path). */
+export const ADMIN_KEY_PLACEHOLDER = "PATH-TO-ADMIN-KEY"
+
 /** `host` and `-p port ` (port other than 22) of a saved "host" / "host:port" / "[v6]:port"; a placeholder when none. */
 export function sshTarget(address?: string): { host: string; portFlag: string } {
   const a = (address ?? "").trim()
@@ -20,21 +23,20 @@ export function sshTarget(address?: string): { host: string; portFlag: string } 
   return { host: a, portFlag: "" }
 }
 
-/** Sign in as root with the key from the default path (ssh tries it by itself). */
-export function sshLoginCommand(address?: string): string {
+/** Sign in as root: with the exported admin key (`-i`), or with a key from the default path (ssh tries it by itself). */
+export function sshLoginCommand(address?: string, keyFile?: string): string {
   const { host, portFlag } = sshTarget(address)
-  return `ssh ${portFlag}root@${host}`
+  const key = keyFile ? `-i "${keyFile}" ` : ""
+  return `ssh ${key}${portFlag}root@${host}`
 }
 
-/** Make a key pair (no key yet) and install the public key while password login still works. */
-export function sshKeySetupCommands(address?: string): { unix: string; windows: string } {
-  const { host, portFlag } = sshTarget(address)
+/** Add one's own default key to root, signed in with the admin key (macOS / Linux, and PowerShell on Windows). */
+export function sshAddOwnKeyCommands(address?: string): { unix: string; windows: string } {
+  const login = sshLoginCommand(address, ADMIN_KEY_PLACEHOLDER)
+  const append = `"cat >> ~/.ssh/authorized_keys"`
   return {
-    unix: ["ssh-keygen -t ed25519", `ssh-copy-id ${portFlag}root@${host}`].join("\n"),
-    windows: [
-      "ssh-keygen -t ed25519",
-      `type $env:USERPROFILE\\.ssh\\id_ed25519.pub | ssh ${portFlag}root@${host} "mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"`,
-    ].join("\n"),
+    unix: `${login} ${append} < ~/.ssh/id_ed25519.pub`,
+    windows: `type $env:USERPROFILE\\.ssh\\id_ed25519.pub | ${login} ${append}`,
   }
 }
 

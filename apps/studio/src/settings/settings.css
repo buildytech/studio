@@ -250,3 +250,9 @@
     padding: 1.25rem 1rem 2rem;
   }
 }
+.settings-log {
+  max-height: 24rem;
+  overflow: auto;
+  user-select: text;
+  word-break: break-word;
+}

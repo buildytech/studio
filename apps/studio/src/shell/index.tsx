@@ -17,6 +17,7 @@ import "./shell.css"
 
 const ServerSetup = lazy(() => import("../ServerSetup"))
 const ServerHelp = lazy(() => import("../ServerHelp"))
+const ServerTools = lazy(() => import("../ServerTools"))
 
 const POLL_MS = 1000
 /** How long "Connected. Opening the server's Studio…" may show before Try again and Back appear. */
@@ -136,6 +137,7 @@ function Shell(): JSX.Element {
                       <ServerSetup onDone={() => void load()} onView={setSetupView} />
                     </Show>
                     <Show when={current() !== "setup" || setupView() === "start"}>
+                      <ServerTools conn={c()} />
                       <ServerHelp conn={c()} />
                     </Show>
                   </>

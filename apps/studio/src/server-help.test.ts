@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import { BACKUP_SETUP, CONSOLE_ADD_KEY, SERVER_DATA_DIR, sshKeySetupCommands, sshLoginCommand, sshTarget } from "./server-help"
+import { ADMIN_KEY_PLACEHOLDER, BACKUP_SETUP, CONSOLE_ADD_KEY, SERVER_DATA_DIR, sshAddOwnKeyCommands, sshLoginCommand, sshTarget } from "./server-help"
 
 describe("server help commands", () => {
   test("ssh target from the saved address", () => {
@@ -10,13 +10,13 @@ describe("server help commands", () => {
     expect(sshTarget("[2001:db8::1]:2200")).toEqual({ host: "2001:db8::1", portFlag: "-p 2200 " })
     expect(sshTarget("2001:db8::1")).toEqual({ host: "2001:db8::1", portFlag: "" })
     expect(sshLoginCommand("h:2222")).toBe("ssh -p 2222 root@h")
+    expect(sshLoginCommand("h:2222", "C:\\Users\\me\\vibechat-admin-h")).toBe('ssh -i "C:\\Users\\me\\vibechat-admin-h" -p 2222 root@h')
   })
 
-  test("key setup for both shells", () => {
-    const c = sshKeySetupCommands("h")
-    expect(c.unix).toBe("ssh-keygen -t ed25519\nssh-copy-id root@h")
-    expect(c.windows).toContain("type $env:USERPROFILE\\.ssh\\id_ed25519.pub | ssh root@h")
-    expect(c.windows).toContain("chmod 600 ~/.ssh/authorized_keys")
+  test("adding one's own key with the admin key, for both shells", () => {
+    const c = sshAddOwnKeyCommands("h")
+    expect(c.unix).toBe(`ssh -i "${ADMIN_KEY_PLACEHOLDER}" root@h "cat >> ~/.ssh/authorized_keys" < ~/.ssh/id_ed25519.pub`)
+    expect(c.windows).toBe(`type $env:USERPROFILE\\.ssh\\id_ed25519.pub | ssh -i "${ADMIN_KEY_PLACEHOLDER}" root@h "cat >> ~/.ssh/authorized_keys"`)
     expect(CONSOLE_ADD_KEY).toContain("/root/.ssh/authorized_keys")
   })
 
