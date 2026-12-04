@@ -54,6 +54,21 @@
     "ssh.own": "A key of your own that you gave the wizard: ssh finds it in the usual place by itself (Windows {windows}, macOS and Linux {unix}):",
     "ssh.title": "Sign in to the server with your SSH key",
     "ssh.why": "After setup, root password login is off on the server: root signs in over SSH only with a key listed in /root/.ssh/authorized_keys. The setup wizard makes such a key for you, the admin key (the Admin key card), and keeps it encrypted in this app.",
+    "updateNow.title": "Update the server",
+    "updateNow.lead": "The server installs official releases by itself every day. Update now runs the same checked installer. The service user and the agents do not get root.",
+    "updateNow.button": "Update now",
+    "updateNow.confirm": "Install the newest official release on this server now? The window will reconnect when it is done.",
+    "updateNow.yes": "Update now",
+    "updateNow.no": "Cancel",
+    "updateNow.requested": "The update is queued…",
+    "updateNow.running": "Installing the official release…",
+    "updateNow.upToDate": "The server is already on the latest official release ({current}).",
+    "updateNow.installed": "The server is now {version}. Reconnected.",
+    "updateNow.failed": "The update did not finish: {error}",
+    "updateNow.unavailable": "This server is too old to update from the app. In the server's console (as root):",
+    "updateNow.commandHint": "The same command works anytime:",
+    "updateNow.browser": "To update now, run this as root on the server:",
+    "updateNow.working": "Updating…",
     "title": "Server help"
   }
 }

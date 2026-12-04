@@ -91,7 +91,7 @@
     "section.models.keywords": "cursor api key provider model token",
     "section.models.lead": "The agent's provider keys. Saved on the server, never shown again.",
     "section.server": "Server",
-    "section.server.keywords": "ssh connection tunnel host token backup disconnect",
+    "section.server.keywords": "ssh connection tunnel host token backup disconnect update",
     "section.server.lead": "Where the agent, projects and previews run.",
     "server.browser": "This Studio is served by the server at this address; connection settings live in the desktop app.",
     "skin.ember": "Ember",

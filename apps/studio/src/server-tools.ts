@@ -1,4 +1,4 @@
-import type { DesktopAdminKey, DesktopConnection } from "@buildy/agent-contract"
+import type { DesktopAdminKey, DesktopConnection, DesktopUpdate } from "@buildy/agent-contract"
 import { ApiError } from "./chat/banner"
 import type { HostClient } from "./host/host-client"
 
@@ -36,4 +36,22 @@ export function adminKeyActions(key: DesktopAdminKey | null, conn: DesktopConnec
 /** Diagnostics need the server: connected in the desktop app, or the Studio opened in a browser (no desktop app). */
 export function diagnosticsShown(conn: DesktopConnection | null): boolean {
   return conn === null || conn.mode === "remote"
+}
+
+/** The official-update command shown when the server is too old for Update now, or in a browser tab. */
+export const UPDATE_COMMAND = "sudo vibechat-server update"
+
+/** Update now: a live server connection in the app, or the command in a browser tab. Not on the start screen. */
+export function updateShown(conn: DesktopConnection | null): boolean {
+  return conn === null || conn.mode === "remote"
+}
+
+/** The console command the card should show (the app's answer, or the usual one). */
+export function updateCommand(u: DesktopUpdate | null | undefined): string {
+  return u?.command?.trim() || UPDATE_COMMAND
+}
+
+/** Whether the card offers the Update now button (the desktop route exists and the server is new enough). */
+export function updateCanRun(u: DesktopUpdate | null | undefined, conn: DesktopConnection | null): boolean {
+  return conn?.mode === "remote" && !!u?.supported
 }

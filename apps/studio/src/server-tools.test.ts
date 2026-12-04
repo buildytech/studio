@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import type { DesktopAdminKey, DesktopConnection } from "@buildy/agent-contract"
 import { ApiError } from "./chat/banner"
-import { adminKeyActions, diagnosticsShown, saveReport } from "./server-tools"
+import { adminKeyActions, diagnosticsShown, saveReport, UPDATE_COMMAND, updateCanRun, updateCommand, updateShown } from "./server-tools"
 
 const conn = (mode: "local" | "remote"): DesktopConnection => ({ mode, appVersion: "0.2.17", appProtocol: 1, sshPublicKey: "" })
 
@@ -54,5 +54,17 @@ describe("server tools (Settings > Server)", () => {
     expect(diagnosticsShown(null)).toBe(true)
     expect(diagnosticsShown(conn("remote"))).toBe(true)
     expect(diagnosticsShown(conn("local"))).toBe(false)
+  })
+
+  test("update now: the live connection, or the command in a browser", () => {
+    expect(UPDATE_COMMAND).toBe("sudo vibechat-server update")
+    expect(updateShown(null)).toBe(true)
+    expect(updateShown(conn("remote"))).toBe(true)
+    expect(updateShown(conn("local"))).toBe(false)
+    expect(updateCanRun({ supported: true, command: UPDATE_COMMAND }, conn("remote"))).toBe(true)
+    expect(updateCanRun({ supported: false, command: UPDATE_COMMAND }, conn("remote"))).toBe(false)
+    expect(updateCanRun({ supported: true, command: UPDATE_COMMAND }, null)).toBe(false)
+    expect(updateCommand(null)).toBe(UPDATE_COMMAND)
+    expect(updateCommand({ supported: false, command: "sudo vibechat-server update" })).toBe(UPDATE_COMMAND)
   })
 })

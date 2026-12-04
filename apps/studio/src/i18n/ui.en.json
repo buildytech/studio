@@ -159,7 +159,7 @@
     "server.keyTitle": "This app's SSH key",
     "server.leadLocal": "Connect the app to your own server (Debian 13). The app connects over SSH; the agent, projects and the Cursor key stay on the server.",
     "server.leadRemote": "The window shows your server's Studio through an SSH tunnel.",
-    "server.outdated": "The server is older than this app. It updates itself daily from official releases; to update now, run sudo vibechat-server update on the server.",
+    "server.outdated": "The server is older than this app. Use Update now, or wait for the daily official update.",
     "server.problem.auth": "The server refused the app's SSH key or the host token.",
     "server.problem.bad_input": "Check the address, the user and the token.",
     "server.problem.host_key_changed": "The server's SSH host key has changed. If you reinstalled the server, choose Forget server and connect again; otherwise do not connect.",

@@ -1,21 +1,25 @@
-import { Show, createSignal, type JSX } from "solid-js"
-import type { DesktopAdminKey, DesktopAdminKeyExport, DesktopConnection, HostDiagnostics } from "@buildy/agent-contract"
+import { Show, createSignal, onCleanup, onMount, type JSX } from "solid-js"
+import type { DesktopAdminKey, DesktopAdminKeyExport, DesktopConnection, DesktopUpdate, HostDiagnostics } from "@buildy/agent-contract"
 import { ApiError } from "./chat/banner"
 import { useHost } from "./host/context"
+import { t } from "./i18n"
 import { th } from "./i18n/help"
 import { Box, Button, Text } from "./primitives"
-import { adminKeyActions, diagnosticsShown, saveReport } from "./server-tools"
+import { adminKeyActions, diagnosticsShown, saveReport, updateCanRun, updateCommand, updateShown } from "./server-tools"
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /**
- * Settings > Server (and the start screen): the server's admin key (ADR 0006 in vibechat-desktop: made by the setup
- * wizard, encrypted in the app's vault; exported only after the OS confirms) and the diagnostics without SSH (log
- * tail, doctor, report). Lazy, like the help card: its words are in the help dictionary.
+ * Settings > Server (and the start screen): Update now (ADR 0007 in vibechat-desktop: the official updater, no root
+ * for the service user), the server's admin key (ADR 0006) and the diagnostics without SSH. Lazy: its words are in
+ * the help dictionary.
  */
 export default function ServerTools(props: { conn: DesktopConnection | null }): JSX.Element {
   return (
     <>
+      <Show when={updateShown(props.conn)}>
+        <UpdateCard conn={props.conn} />
+      </Show>
       <Show when={props.conn?.target}>
         <AdminKeyCard conn={props.conn!} />
       </Show>
@@ -23,6 +27,128 @@ export default function ServerTools(props: { conn: DesktopConnection | null }): 
         <DiagnosticsCard />
       </Show>
     </>
+  )
+}
+
+function UpdateCard(props: { conn: DesktopConnection | null }): JSX.Element {
+  const host = useHost()
+  const [st, setSt] = createSignal<DesktopUpdate | null>(
+    props.conn === null ? { supported: false, command: updateCommand(null) } : null,
+  )
+  const [confirm, setConfirm] = createSignal(false)
+  const [busy, setBusy] = createSignal(false)
+  const [error, setError] = createSignal("")
+  let poll: ReturnType<typeof setInterval> | undefined
+
+  const stop = () => {
+    if (poll !== undefined) {
+      clearInterval(poll)
+      poll = undefined
+    }
+  }
+  const terminal = (u: DesktopUpdate | null) =>
+    !u || u.supported === false || u.state === "up_to_date" || u.state === "installed" || u.state === "failed"
+  const apply = (u: DesktopUpdate) => {
+    setSt(u)
+    if (terminal(u)) stop()
+  }
+  const refresh = async () => {
+    if (typeof host.desktopUpdateStatus !== "function") return
+    try {
+      apply(await host.desktopUpdateStatus())
+    } catch (e) {
+      if (e instanceof ApiError && (e.status === 404 || e.status === 501)) {
+        apply({ supported: false, command: updateCommand(null) })
+        return
+      }
+      if (st()?.state === "requested" || st()?.state === "running") return
+      setError(errText(e))
+    }
+  }
+  onMount(() => {
+    if (props.conn !== null) void refresh()
+  })
+  onCleanup(stop)
+
+  const start = () => {
+    void (async () => {
+      if (busy() || typeof host.desktopUpdateNow !== "function") return
+      setBusy(true)
+      setError("")
+      setConfirm(false)
+      try {
+        const u = await host.desktopUpdateNow()
+        apply(u)
+        if (!terminal(u)) {
+          stop()
+          void refresh()
+          poll = setInterval(() => void refresh(), 1500)
+        }
+      } catch (e) {
+        if (e instanceof ApiError && (e.status === 404 || e.status === 501)) {
+          apply({ supported: false, command: updateCommand(null) })
+        } else {
+          setError(errText(e))
+        }
+      } finally {
+        setBusy(false)
+      }
+    })()
+  }
+
+  const statusText = () => {
+    const u = st()
+    if (!u?.state) return ""
+    if (u.state === "requested") return th("updateNow.requested")
+    if (u.state === "running") return th("updateNow.running")
+    if (u.state === "up_to_date") return th("updateNow.upToDate", { current: u.current ?? u.latest ?? "" })
+    if (u.state === "installed") return th("updateNow.installed", { version: u.serverVersion ?? u.installed ?? "" })
+    if (u.state === "failed") return th("updateNow.failed", { error: u.error ?? "" })
+    return ""
+  }
+  const showCommand = () => props.conn === null || st()?.supported === false
+  const canRun = () => updateCanRun(st(), props.conn) || (props.conn?.mode === "remote" && st() === null)
+
+  return (
+    <Box tag="section" class="settings-card" data-update={st()?.supported === false ? "unavailable" : (st()?.state ?? "idle")}>
+      <Text tag="h2" class="settings-card-title">{th("updateNow.title")}</Text>
+      <Text class="settings-card-sub">{th("updateNow.lead")}</Text>
+      <Show when={props.conn?.serverOutdated}>
+        <Text class="form-error" data-update-outdated>{t("server.outdated")}</Text>
+      </Show>
+      <Show when={error()}>
+        <Text class="form-error settings-banner" role="alert">{error()}</Text>
+      </Show>
+      <Show when={statusText()}>
+        <Text class="settings-card-sub" role="status" data-update-status={st()?.state}>{statusText()}</Text>
+      </Show>
+      <Show when={showCommand()}>
+        <Text class="settings-card-sub">{props.conn === null ? th("updateNow.browser") : th("updateNow.unavailable")}</Text>
+        <Text tag="pre" class="settings-code" data-update-command>{updateCommand(st())}</Text>
+        <Text class="settings-card-sub">{th("updateNow.commandHint")}</Text>
+      </Show>
+      <Show when={confirm()}>
+        <Text class="settings-card-sub" data-update-ask>{th("updateNow.confirm")}</Text>
+      </Show>
+      <Box class="settings-actions">
+        <Show when={canRun() && !confirm()}>
+          <Button class="btn primary" type="button" disabled={busy()} data-update-now
+            onClick={() => setConfirm(true)}>
+            {busy() ? th("updateNow.working") : th("updateNow.button")}
+          </Button>
+        </Show>
+        <Show when={confirm()}>
+          <Button class="btn primary" type="button" disabled={busy()} data-update-yes
+            onClick={() => start()}>
+            {th("updateNow.yes")}
+          </Button>
+          <Button class="btn ghost" type="button" disabled={busy()} data-update-no
+            onClick={() => setConfirm(false)}>
+            {th("updateNow.no")}
+          </Button>
+        </Show>
+      </Box>
+    </Box>
   )
 }
 

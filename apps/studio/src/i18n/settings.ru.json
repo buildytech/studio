@@ -91,7 +91,7 @@
     "section.models.keywords": "cursor api ключ провайдер модель токен key",
     "section.models.lead": "Ключи провайдеров агента. Хранятся на сервере и больше не показываются.",
     "section.server": "Сервер",
-    "section.server.keywords": "ssh подключение туннель хост токен бэкап отключить server",
+    "section.server.keywords": "ssh подключение туннель хост токен бэкап отключить server обновление update",
     "section.server.lead": "Где работают агент, проекты и превью.",
     "server.browser": "Эту Studio отдаёт сервер по этому адресу. Настройки подключения находятся в приложении.",
     "skin.ember": "Ember",

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test"
-import type { DesktopAdminKey, DesktopConnection } from "@buildy/agent-contract"
+import type { DesktopAdminKey, DesktopConnection, DesktopUpdate } from "@buildy/agent-contract"
 import { ApiError } from "./chat/banner"
 import type { HostClient } from "./host/host-client"
 
@@ -80,6 +80,59 @@ describe("ServerTools (Settings > Server)", () => {
     expect(host.querySelector("[data-admin-key]")?.getAttribute("data-admin-key")).toBe("ready")
     expect(host.querySelector("[data-admin-create]")).toBeNull()
     expect(host.querySelector("[data-diagnostics]")).toBeNull()
+    expect(host.querySelector("[data-update]")).toBeNull()
+    host.remove()
+  })
+
+  test("update now: confirm, then the status; a server too old shows the command", async () => {
+    let started = 0
+    let status: DesktopUpdate = { supported: true, command: "sudo vibechat-server update", state: "up_to_date", current: "0.2.18", at: "x" }
+    const host = await mount(
+      {
+        desktopAdminKey: async () => ({ state: "none" }),
+        desktopUpdateStatus: async () => status,
+        desktopUpdateNow: async () => {
+          started++
+          status = { supported: true, command: "sudo vibechat-server update", state: "installed", installed: "v0.2.19", serverVersion: "0.2.19", at: "x" }
+          return { supported: true, command: "sudo vibechat-server update", state: "requested", current: "0.2.18", at: "x" }
+        },
+      },
+      { ...remote, serverOutdated: true, appVersion: "0.2.19", server: { version: "0.2.18", protocol: 1, minClientProtocol: 1, instanceId: "0123456789abcdef0123" } },
+    )
+    expect(host.querySelector("[data-update-outdated]")?.textContent).toContain("older than this app")
+    expect(host.querySelector("[data-update-now]")).not.toBeNull()
+    host.querySelector<HTMLButtonElement>("[data-update-now]")!.click()
+    await tick()
+    expect(started).toBe(0)
+    expect(host.querySelector("[data-update-ask]")).not.toBeNull()
+    host.querySelector<HTMLButtonElement>("[data-update-no]")!.click()
+    await tick()
+    expect(started).toBe(0)
+    host.querySelector<HTMLButtonElement>("[data-update-now]")!.click()
+    await tick()
+    host.querySelector<HTMLButtonElement>("[data-update-yes]")!.click()
+    await tick(12)
+    expect(started).toBe(1)
+    expect(host.querySelector('[data-update-status="installed"]')?.textContent).toContain("0.2.19")
+    host.remove()
+
+    const old = await mount(
+      {
+        desktopAdminKey: async () => ({ state: "none" }),
+        desktopUpdateStatus: async () => ({ supported: false, command: "sudo vibechat-server update" }),
+      },
+      remote,
+    )
+    expect(old.querySelector("[data-update]")?.getAttribute("data-update")).toBe("unavailable")
+    expect(old.querySelector("[data-update-now]")).toBeNull()
+    expect(old.querySelector("[data-update-command]")?.textContent).toBe("sudo vibechat-server update")
+    old.remove()
+  })
+
+  test("a browser tab: the update command, no Update now button", async () => {
+    const host = await mount({ hostDiagnosticsDoctor: async () => ({ kind: "doctor", text: "ok", ok: true, at: "x" }) }, null)
+    expect(host.querySelector("[data-update-command]")?.textContent).toBe("sudo vibechat-server update")
+    expect(host.querySelector("[data-update-now]")).toBeNull()
     host.remove()
   })
 })
