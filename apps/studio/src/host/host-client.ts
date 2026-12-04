@@ -21,6 +21,7 @@ import type {
   AgentSession,
   AgentTranscriptMessage,
   CursorAccount,
+  PreviewStatusInfo,
   Project,
   PromptOutcome,
   RunFeedbackInput,
@@ -199,13 +200,11 @@ export class HttpHostClient {
       body: JSON.stringify({ confirmName }),
     })
   readonly ensure = (id: string) =>
-    this.request<{ status: string; previewUrl: string }>(`/projects/${id}/ensure`, { method: "POST" })
+    this.request<{ status: string; previewUrl: string; publicOrigin?: boolean }>(`/projects/${id}/ensure`, { method: "POST" })
   readonly stop = (id: string) =>
     this.request<{ status: string }>(`/projects/${id}/stop`, { method: "POST" })
   readonly status = (id: string) =>
-    this.request<{ status: string; previewUrl: string | null; ready?: boolean }>(
-      `/projects/${id}/status`,
-    )
+    this.request<PreviewStatusInfo>(`/projects/${id}/status`)
   readonly previewGrant = (id: string) =>
     this.request<{ url: string; expiresAt: string }>(
       `/projects/${id}/preview/grant`,

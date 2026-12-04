@@ -58,3 +58,19 @@ describe("shouldAutoMountPreview", () => {
     expect(shouldAutoMountPreview({ ...live, attempted: true })).toBe(false)
   })
 })
+
+describe("shouldAutoMountPreview for an app outside the frame", () => {
+  test("never mounts the iframe of a PublicOrigin app, even when it is ready", () => {
+    expect(
+      shouldAutoMountPreview({
+        status: "running",
+        ready: true,
+        previewOpen: true,
+        hasFrame: false,
+        booting: false,
+        attempted: false,
+        external: true,
+      }),
+    ).toBe(false)
+  })
+})

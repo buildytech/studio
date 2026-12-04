@@ -1,0 +1,26 @@
+{
+  "locale": "en",
+  "messages": {
+    "card.title": "The preview opens in its own window",
+    "card.lead": "This app protects itself from being embedded: its security headers forbid showing it in a frame, and its session cookies do not work inside another site's frame. So, for your safety, the preview is not forced into Studio. It opens in a window of its own, where everything works, including sign-in and the admin panel.",
+    "card.open": "Open in new window",
+    "card.show": "Show the preview window",
+    "card.start": "Start preview",
+    "card.restart": "Restart preview",
+    "card.stopped": "The preview is stopped.",
+    "card.building": "Building the app. A cold build takes a few minutes.",
+    "card.buildingCount": "Building the app: {count} crates compiled so far.",
+    "card.starting": "Starting the site…",
+    "card.now": "Now: {step}",
+    "card.ready": "The site is running and ready.",
+    "card.failed": "The build failed. Fix the error and save the file: the build restarts by itself.",
+    "card.logTitle": "End of the build log",
+    "card.edits": "After you change Rust code the app rebuilds by itself; reload the preview window to see the result.",
+    "card.blocked": "The browser blocked the new window. Allow pop-ups for this page and press the button again.",
+    "card.openFailed": "Could not open the preview window. Start the preview first.",
+    "import.toolchain": "Installing the Rust toolchain (first start only)",
+    "import.fetch": "Downloading crates",
+    "import.buildStart": "Compiling the project",
+    "import.build": "Compiling the project: {count} crates so far"
+  }
+}

@@ -1,0 +1,87 @@
+/* Preview card of an app shown outside the Studio frame (lazy Preview chunk). Tokens only. */
+.preview-card {
+  display: grid;
+  gap: 16px;
+  width: min(100%, 520px);
+  margin: 0 auto;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--card-foreground);
+  text-align: left;
+}
+.preview-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.preview-card-icon {
+  flex: none;
+  color: var(--primary);
+}
+.preview-card-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.preview-card-lead {
+  margin: 0;
+  font-size: 14px;
+  line-height: 22px;
+  color: var(--muted-foreground);
+}
+.preview-card-state {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: var(--muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.preview-card-state[data-state="failed"] {
+  color: var(--destructive);
+}
+.preview-card-statusline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.preview-card-step {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
+.preview-card-log {
+  margin: 0;
+  max-height: 160px;
+  overflow: auto;
+  padding: 8px;
+  border-radius: var(--radius);
+  background: var(--background);
+  color: var(--foreground);
+  font: 12px/16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.preview-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.preview-card-note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+}
+.preview-card-spin {
+  animation: ws-wait-spin 1.2s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .preview-card-spin { animation: none; }
+}

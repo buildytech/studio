@@ -5,8 +5,12 @@ import {
   onCleanup,
   type JSX,
 } from "solid-js"
-import { api } from "../../api"
+import { api, type PreviewStatusInfo } from "../../api"
 import { countTreeFiles } from "../../editor/tree-count"
+import { tprev } from "../../i18n/preview"
+import { externalCardState } from "../../preview-card"
+import { createPreviewWindows } from "../../preview-window"
+import { PreviewExternalCard } from "./PreviewExternalCard"
 import {
   shouldAutoMountPreview,
   stableStatusWhileFramed,
@@ -17,8 +21,14 @@ import { AppIcon } from "../../app-icons"
 import { PreviewFrame } from "../../vendor-ui/PreviewFrame"
 import { t } from "../../i18n"
 
+/** One preview window per project, shared by every panel instance (a reload of the panel keeps the handle). */
+const previewWindows = createPreviewWindows()
+
 export default function PreviewPanel(props: StudioPanelProps): JSX.Element {
   const [status, setStatus] = createSignal("idle")
+  const [info, setInfo] = createSignal<PreviewStatusInfo | null>(null)
+  const [windowOpen, setWindowOpen] = createSignal(false)
+  const [notice, setNotice] = createSignal("")
   const [booting, setBooting] = createSignal(false)
   const [frameGen, setFrameGen] = createSignal(0)
   const [routeDraft, setRouteDraft] = createSignal("/")
@@ -40,6 +50,15 @@ export default function PreviewPanel(props: StudioPanelProps): JSX.Element {
     if (options?.clearBooting !== false) setBooting(false)
   }
 
+  /** An app that keeps its own frame and cookie policy (a Cargo app): the card and a window of its own, never the iframe. */
+  const external = () => info()?.publicOrigin ?? props.project?.public_origin ?? false
+  const cardState = () =>
+    externalCardState({
+      status: status(),
+      ready: info()?.ready,
+      build: info()?.build,
+      error: info()?.error,
+    })
   const runnerStarting = () =>
     booting() || status() === "starting" || status() === "created"
   const runnerLive = () => status() === "running"
@@ -49,6 +68,9 @@ export default function PreviewPanel(props: StudioPanelProps): JSX.Element {
     autoFrameAttemptedProjectId = null
     clearFrame()
     updateStatus("idle")
+    setInfo(null)
+    setNotice("")
+    setWindowOpen(previewWindows.isOpen(props.projectId))
   })
 
   const mintPreviewFrame = async (
@@ -92,8 +114,12 @@ export default function PreviewPanel(props: StudioPanelProps): JSX.Element {
       try {
         const next = await api.status(id)
         if (cancelled) return
+        setInfo(next)
+        setWindowOpen(previewWindows.isOpen(id))
         const framed = frameGen() > 0
-        updateStatus(stableStatusWhileFramed(next.status, next.ready, framed))
+        const outside = next.publicOrigin ?? props.project?.public_origin ?? false
+        // An app outside the frame reports what the host knows: "ready" is the site itself, not a frame that loaded.
+        updateStatus(outside ? next.status : stableStatusWhileFramed(next.status, next.ready, framed))
         if (
           shouldAutoMountPreview({
             status: next.status,
@@ -102,6 +128,7 @@ export default function PreviewPanel(props: StudioPanelProps): JSX.Element {
             hasFrame: framed,
             booting: booting(),
             attempted: autoFrameAttemptedProjectId === id,
+            external: outside,
           })
         ) {
           autoFrameAttemptedProjectId = id
@@ -129,11 +156,18 @@ export default function PreviewPanel(props: StudioPanelProps): JSX.Element {
         // A transient status failure must not tear down a healthy frame.
       }
     }
-    void tick()
-    const interval = setInterval(() => void tick(), 4000)
+    // A cold Rust build is watched closer than an idle preview.
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const loop = async () => {
+      await tick()
+      if (cancelled) return
+      const building = external() && cardState() === "building"
+      timer = setTimeout(() => void loop(), building ? 1500 : 4000)
+    }
+    void loop()
     onCleanup(() => {
       cancelled = true
-      clearInterval(interval)
+      if (timer) clearTimeout(timer)
     })
   })
 
@@ -155,6 +189,15 @@ export default function PreviewPanel(props: StudioPanelProps): JSX.Element {
     try {
       const result = await api.ensure(id)
       updateStatus(result.status)
+      if (result.publicOrigin ?? external()) {
+        // Outside the frame: nothing to mount. The card follows the build through the status polling.
+        setInfo(await api.status(id))
+        setBooting(false)
+        props.onActivate("preview")
+        const projects = await api.listProjects()
+        props.onProjectChange(projects.projects.find((project) => project.id === id) ?? null)
+        return
+      }
       for (let attempt = 0; attempt < 60; attempt += 1) {
         const next = await api.status(id)
         if (next.status === "running" && next.ready) {
@@ -204,11 +247,56 @@ export default function PreviewPanel(props: StudioPanelProps): JSX.Element {
     }
   }
 
+  const routePath = () => {
+    const rawPath = routeDraft().trim() || "/"
+    return rawPath.startsWith("/") ? rawPath : `/${rawPath}`
+  }
+
+  /** The grant URL at `path` (the one-time grant stays in the query). */
+  const grantAt = async (id: string, path: string) => {
+    const { url } = await api.previewGrant(id)
+    try {
+      const destination = new URL(url)
+      const route = new URL(path, "http://route.invalid")
+      destination.pathname = route.pathname
+      route.searchParams.forEach((value, key) => destination.searchParams.append(key, value))
+      destination.hash = route.hash
+      return destination.toString()
+    } catch {
+      return url
+    }
+  }
+
+  /** An app outside the frame: one window of its own, shown again (not opened again) on every later click. */
+  const showPreviewWindow = async () => {
+    const id = props.projectId
+    if (!id) return
+    setNotice("")
+    const path = routePath()
+    const result = await previewWindows.show(id, path, () => grantAt(id, path))
+    setWindowOpen(previewWindows.isOpen(id))
+    if (result === "blocked") setNotice(tprev("card.blocked"))
+    if (result === "failed") setNotice(tprev("card.openFailed"))
+  }
+
+  /** Stopped: start. Failed: a fresh start (the build also restarts by itself when a file is saved). */
+  const startOrRestart = async () => {
+    const id = props.projectId
+    if (!id) return
+    if (cardState() === "failed") {
+      await api.stop(id).catch(() => undefined)
+    }
+    await ensure()
+  }
+
   const openPreviewInNewTab = () => {
     const id = props.projectId
     if (!id) return
-    const rawPath = routeDraft().trim() || "/"
-    const path = rawPath.startsWith("/") ? rawPath : `/${rawPath}`
+    if (external()) {
+      void showPreviewWindow()
+      return
+    }
+    const path = routePath()
     void api
       .previewGrant(id)
       .then(({ url }) => {
@@ -300,6 +388,23 @@ export default function PreviewPanel(props: StudioPanelProps): JSX.Element {
 
       <Box class="studio-panel-content preview-pane">
         <Show
+          when={!external()}
+          fallback={
+            <Box class="pane-empty">
+              <PreviewExternalCard
+                state={cardState()}
+                build={info()?.build}
+                error={info()?.error}
+                windowOpen={windowOpen()}
+                busy={runnerStarting()}
+                notice={notice()}
+                onOpen={() => void showPreviewWindow()}
+                onStart={() => void startOrRestart()}
+              />
+            </Box>
+          }
+        >
+        <Show
           when={frameGen() > 0}
           fallback={
             <Box class="pane-empty">
@@ -347,6 +452,7 @@ export default function PreviewPanel(props: StudioPanelProps): JSX.Element {
               </Box>
             </Show>
           </Box>
+        </Show>
         </Show>
       </Box>
     </Box>

@@ -11,6 +11,8 @@ export type WaitProgressProps = {
   title: string
   step: string
   hint?: string
+  /** What the work is on right now (a build's current crate): a small line under the step. */
+  detail?: string
   /** Epoch ms when this wait started; the elapsed label counts up from here. */
   startedAt: number
   class?: string
@@ -39,6 +41,7 @@ export function WaitProgress(props: WaitProgressProps): JSX.Element {
       <Box class="ws-wait-bar" aria-hidden="true">
         <Box class="ws-wait-bar-fill" />
       </Box>
+      {props.detail ? <Text tag="p" class="ws-wait-detail">{props.detail}</Text> : null}
       <Progress class="sr-only" aria-label={props.step} />
       <Text tag="span" class="ws-wait-elapsed">{t("editor.waitElapsed", { time: elapsed() })}</Text>
       {props.hint ? <Text tag="p" class="ws-wait-hint">{props.hint}</Text> : null}

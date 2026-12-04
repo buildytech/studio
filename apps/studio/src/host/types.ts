@@ -35,6 +35,8 @@ export type Project = {
   status: string
   preview_url: string | null
   template_id: string
+  /** The app keeps its own frame and cookie policy (a Cargo app): its preview opens in a window of its own. Absent on older hosts. */
+  public_origin?: boolean
   created_at: string
   updated_at: string
 }
@@ -83,4 +85,33 @@ export type AgentTranscriptMessage = {
   createdAt: string
   /** Set when this user already rated the run — latch UI after reload. */
   feedback?: "up" | "down"
+}
+
+/** Where a PublicOrigin app's cargo-dev loop is (GET /projects/:id/status `build`). */
+export type PreviewBuild = {
+  state: "building" | "ready" | "failed" | string
+  step?: string
+  /** Crates compiled so far while it builds. */
+  compiled?: number
+  /** The end of the build log after a failure (secrets masked by the host). */
+  log?: string
+}
+
+/** What a ZIP import is doing while its request is open (GET /projects/:id/status `setup`). */
+export type SetupProgress = {
+  phase: "toolchain" | "fetch" | "build" | string
+  line?: string
+  compiled?: number
+  elapsedSeconds?: number
+}
+
+/** GET /projects/:id/status. The last three fields are absent on a host before 0.2.20. */
+export type PreviewStatusInfo = {
+  status: string
+  previewUrl: string | null
+  ready?: boolean
+  error?: string
+  publicOrigin?: boolean
+  build?: PreviewBuild
+  setup?: SetupProgress
 }

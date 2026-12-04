@@ -26,6 +26,14 @@
   line-height: 24px;
   color: var(--muted-foreground);
 }
+.ws-wait-detail {
+  margin: 0;
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted-foreground);
+  overflow-wrap: anywhere;
+}
 .ws-wait-bar {
   position: relative;
   width: 100%;

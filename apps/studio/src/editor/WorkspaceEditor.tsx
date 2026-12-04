@@ -3,10 +3,12 @@ import {
   Show,
   createEffect,
   createSignal,
+  onCleanup,
   type JSX,
 } from "solid-js"
 import {
   api,
+  type SetupProgress,
   type WorkspaceTreeNode,
 } from "../api"
 import { CodeEditor } from "../vendor-ui/codemirror/CodeEditor"
@@ -28,6 +30,7 @@ import { t } from "../i18n"
 import { ArchiveButton, ImportDropZone, ImportZipLink } from "./ArchiveButton"
 import { countTreeFiles } from "./tree-count"
 import { WaitProgress } from "./WaitProgress"
+import { importProgressText } from "./import-progress"
 import "./editor-empty.css"
 
 export type WorkspaceEditorProps = {
@@ -106,7 +109,30 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
   const [treeOpen, setTreeOpen] = createSignal(readTreeOpen())
   const [splitting, setSplitting] = createSignal(false)
   const [importStartedAt, setImportStartedAt] = createSignal<number | null>(null)
+  const [setup, setSetup] = createSignal<SetupProgress | null>(null)
   let bodyEl: HTMLElement | undefined
+
+  // While the import request is open the host says what it does (Rust: toolchain, crates, build); an older host says nothing.
+  createEffect(() => {
+    const id = props.projectId
+    if (importStartedAt() === null) {
+      setSetup(null)
+      return
+    }
+    let cancelled = false
+    const poll = () =>
+      api
+        .status(id)
+        .then((st) => {
+          if (!cancelled) setSetup(st.setup ?? null)
+        })
+        .catch(() => undefined)
+    const timer = setInterval(() => void poll(), 2000)
+    onCleanup(() => {
+      cancelled = true
+      clearInterval(timer)
+    })
+  })
 
   const onImportStart = () => setImportStartedAt(Date.now())
   const onImported = () => {
@@ -332,7 +358,8 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
                     <Box class="pane-empty">
                       <WaitProgress
                         title={t("editor.zipImportTitle")}
-                        step={t("editor.zipImportStep")}
+                        step={importProgressText(setup(), t("editor.zipImportStep")).step}
+                        detail={importProgressText(setup(), "").detail}
                         hint={t("editor.zipImportWaitHint")}
                         startedAt={importStartedAt() ?? Date.now()}
                       />

@@ -40,7 +40,7 @@ describe("dictionary", () => {
 
 describe("locales", () => {
   test("EN dictionaries contain no Cyrillic", async () => {
-    const files = ["./ui.en.json", "./help.en.json", "./setup.en.json", "./settings.en.json"] as const
+    const files = ["./ui.en.json", "./help.en.json", "./setup.en.json", "./settings.en.json", "./preview.en.json"] as const
     for (const file of files) {
       const doc = (await import(file)).default as { messages: Record<string, string> }
       for (const [key, value] of Object.entries(doc.messages)) {
@@ -67,6 +67,11 @@ describe("locales", () => {
     assertCatalog(settingsEn, "en")
     assertCatalog(settingsRu, "ru")
     assertSameKeysAndPlaceholders(settingsEn.messages, settingsRu.messages, "settings")
+    const previewEn = (await import("./preview.en.json")).default
+    const previewRu = (await import("./preview.ru.json")).default
+    assertCatalog(previewEn, "en")
+    assertCatalog(previewRu, "ru")
+    assertSameKeysAndPlaceholders(previewEn.messages, previewRu.messages, "preview")
     expect(ruDictionary.messages["editor.zipDownload"]).toBe("Скачать ZIP")
     expect(ruDictionary.messages["editor.zipImport"]).toBe("Импорт ZIP")
   })

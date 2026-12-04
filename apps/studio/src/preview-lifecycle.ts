@@ -36,9 +36,12 @@ export function shouldAutoMountPreview(opts: {
   hasFrame: boolean
   booting: boolean
   attempted: boolean
+  /** The app keeps its own frame policy (PublicOrigin): its preview opens in a window of its own, never in the iframe. */
+  external?: boolean
 }): boolean {
   return (
-    opts.status === "running"
+    !opts.external
+    && opts.status === "running"
     && opts.ready === true
     && opts.previewOpen
     && !opts.hasFrame
