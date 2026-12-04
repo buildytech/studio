@@ -17,6 +17,11 @@ import {
   HostTicketSchema,
   DesktopConnectionSchema,
   DesktopConnectInputSchema,
+  DesktopAdminKeySchema,
+  DesktopAdminKeyExportSchema,
+  HostAdminKeyHandoffSchema,
+  HostAdminKeyInputSchema,
+  HostDiagnosticsSchema,
 } from "./host"
 
 describe("desktop host seam (docs/adr/0002)", () => {
@@ -67,9 +72,9 @@ describe("desktop host seam (docs/adr/0002)", () => {
     expect(AgentSettingsPatchSchema.parse({ default: "pi" })).toEqual({ default: "pi" })
   })
 
-  test("remote routes are the app's own: hello and the ticket, apart from the Studio's", () => {
+  test("remote routes are the app's own: hello, the ticket and the admin key handoff, apart from the Studio's", () => {
     const seam = new Set(HOST_SEAM_ROUTES.map((r) => `${r.method} ${r.path}`))
-    expect(HOST_REMOTE_ROUTES.map((r) => `${r.method} ${r.path}`)).toEqual(["GET /host/hello", "POST /auth/ticket"])
+    expect(HOST_REMOTE_ROUTES.map((r) => `${r.method} ${r.path}`)).toEqual(["GET /host/hello", "POST /auth/ticket", "PUT /host/admin-key"])
     for (const r of HOST_REMOTE_ROUTES) expect(seam.has(`${r.method} ${r.path}`)).toBe(false)
     expect(HOST_SESSION_PATH.startsWith("/runtime")).toBe(false)
     expect(HOST_MIN_CLIENT_PROTOCOL).toBeLessThanOrEqual(HOST_PROTOCOL)
@@ -149,5 +154,26 @@ describe("desktop host seam (docs/adr/0002)", () => {
     expect(() => DesktopProvisionSchema.parse({ ...p, steps: [{ id: "incus", state: "running", subs: [{ id: "reboot", state: "done" }] }] })).toThrow()
     expect(DesktopProvisionInputSchema.parse({ address: "203.0.113.5", password: "pw" }).rootPublicKey).toBeUndefined()
     expect(() => DesktopProvisionInputSchema.parse({ address: "203.0.113.5", password: "" })).toThrow()
+  })
+
+  test("admin key and diagnostics (ADR 0006 in vibechat-desktop)", () => {
+    expect(DesktopAdminKeySchema.parse({ state: "none" }).publicKey).toBeUndefined()
+    const added = DesktopAdminKeySchema.parse({
+      state: "added",
+      address: "203.0.113.5",
+      publicKey: "ssh-ed25519 AAAA vibechat-admin",
+      fingerprint: "SHA256:abc",
+      source: "added",
+      consoleCommand: "incus exec vibechat-owner -- cat /var/lib/vibechat/admin-key.pub",
+    })
+    expect(added.source).toBe("added")
+    expect(() => DesktopAdminKeySchema.parse({ state: "lost" })).toThrow()
+    expect(DesktopAdminKeyExportSchema.parse({ saved: false }).file).toBeUndefined()
+    expect(HostDiagnosticsSchema.parse({ kind: "doctor", text: "ok version", ok: true, at: "2026-12-04T12:00:00Z" }).ok).toBe(true)
+    expect(() => HostDiagnosticsSchema.parse({ kind: "shell", text: "", at: "x" })).toThrow()
+    expect(() => HostAdminKeyInputSchema.parse({ publicKey: "" })).toThrow()
+    expect(() => HostAdminKeyHandoffSchema.parse({ path: "/var/lib/vibechat/admin-key.pub", sha256: "abc" })).toThrow()
+    const diag = HOST_SEAM_ROUTES.filter((r) => r.path.startsWith("/host/diagnostics/")).map((r) => `${r.method} ${r.path}`)
+    expect(diag).toEqual(["GET /host/diagnostics/logs", "GET /host/diagnostics/doctor", "GET /host/diagnostics/report"])
   })
 })

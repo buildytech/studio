@@ -157,7 +157,43 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   { method: "POST", path: "/projects/:id/agent/sessions/:sid/abort" },
   { method: "POST", path: "/projects/:id/agent/import" },
   { method: "POST", path: "/projects/:id/agent/runs/:rid/feedback" },
+  /**
+   * Server diagnostics without SSH (Settings > Server): the tail of the server's log (`HostDiagnostics`, `?lines=`
+   * up to 2000), the `vibechat-server doctor` output (`HostDiagnostics`), and a report bundle (`application/zip`,
+   * attachment: version, system, doctor, log tail; secrets redacted). A host without them answers 501 `{ error }`.
+   */
+  { method: "GET", path: "/host/diagnostics/logs" },
+  { method: "GET", path: "/host/diagnostics/doctor" },
+  { method: "GET", path: "/host/diagnostics/report" },
 ]
+
+/** `GET /host/diagnostics/logs` and `/host/diagnostics/doctor`. Secrets are redacted by the host. */
+export const HostDiagnosticsSchema = z.object({
+  kind: z.enum(["logs", "doctor"]),
+  /** The text, oldest line first. */
+  text: z.string(),
+  /** logs: `journal` (journalctl of the service) or `memory` (this run of the server only, no journal access). */
+  source: z.string().optional(),
+  /** doctor: no FAIL line. */
+  ok: z.boolean().optional(),
+  /** RFC 3339, when the host made the answer. */
+  at: z.string().min(1),
+})
+export type HostDiagnostics = z.infer<typeof HostDiagnosticsSchema>
+
+/** `PUT /host/admin-key`: one OpenSSH public key line (ssh-ed25519). */
+export const HostAdminKeyInputSchema = z.object({
+  publicKey: z.string().min(1).max(1024),
+})
+export type HostAdminKeyInput = z.infer<typeof HostAdminKeyInputSchema>
+
+export const HostAdminKeyHandoffSchema = z.object({
+  /** Where the line is, as the server's own path (inside its container). */
+  path: z.string().min(1),
+  /** sha256 (hex) of the file as written: the console command checks it before root's authorized_keys takes it. */
+  sha256: z.string().length(64),
+})
+export type HostAdminKeyHandoff = z.infer<typeof HostAdminKeyHandoffSchema>
 
 /**
  * Remote host (vibechat-server on the user's server, docs/adr/0002 addendum):
@@ -204,11 +240,20 @@ export type HostTicket = z.infer<typeof HostTicketSchema>
 /**
  * Routes of the remote host that the desktop app (Go) calls, not the Studio;
  * relative to `HOST_SEAM_PREFIX`. `GET /host/hello` needs no auth; `POST
- * /auth/ticket` needs the Bearer host token (a session cookie is not enough).
+ * /auth/ticket` and `PUT /host/admin-key` need the Bearer host token (a session
+ * cookie is not enough).
  */
 export const HOST_REMOTE_ROUTES: readonly HostSeamRoute[] = [
   { method: "GET", path: "/host/hello" },
   { method: "POST", path: "/auth/ticket" },
+  /**
+   * The admin key handoff of a server set up before the wizard made admin keys (ADR 0006 in vibechat-desktop), Bearer
+   * host token only (like the ticket): the desktop app stores the public line of its new admin key on the server
+   * (`HostAdminKeyInput`), and the owner copies it to root's authorized_keys once from the provider's console with the
+   * checked command the app shows (`HostAdminKeyHandoff`). The server never gets the private key and cannot touch the
+   * host's sshd.
+   */
+  { method: "PUT", path: "/host/admin-key" },
 ]
 
 /**
@@ -228,7 +273,51 @@ export const HOST_DESKTOP_ROUTES: readonly HostSeamRoute[] = [
   { method: "GET", path: "/desktop/provision" },
   { method: "POST", path: "/desktop/provision" },
   { method: "POST", path: "/desktop/archive" },
+  { method: "GET", path: "/desktop/admin-key" },
+  { method: "POST", path: "/desktop/admin-key" },
+  { method: "POST", path: "/desktop/admin-key/check" },
+  { method: "POST", path: "/desktop/admin-key/export" },
+  { method: "POST", path: "/desktop/report" },
 ]
+
+/**
+ * The server's admin key (ADR 0006 in vibechat-desktop): an ed25519 key for root of the server, separate from the
+ * app's tunnel key, made by the setup wizard (or later with `POST /desktop/admin-key` for an older server), its
+ * private half encrypted in the app's age vault (the vault identity in the OS keychain). The webview never gets the
+ * private key: `POST /desktop/admin-key/export` asks the OS (a native confirmation, then the Save dialog) and writes
+ * a 0600 file. `GET` answers the state for the saved server in both modes (the start screen too: the server may be
+ * down); `POST` (connected only) makes a key and hands its public line to the server; `POST .../check` signs in as
+ * root with it once (`ssh … true`) and marks it ready.
+ */
+export const DesktopAdminKeySchema = z.object({
+  /** none: no admin key for this server; added: made, root has not taken it yet (or not checked); ready: checked. */
+  state: z.enum(["none", "added", "ready"]),
+  /** The server the key belongs to (the saved server's address). */
+  address: z.string().optional(),
+  /** The public line (OpenSSH, comment `vibechat-admin`). */
+  publicKey: z.string().optional(),
+  /** `SHA256:…` of the public key. */
+  fingerprint: z.string().optional(),
+  /** wizard: installed by the setup wizard; added: made for a server set up before 0.2.18. */
+  source: z.enum(["wizard", "added"]).optional(),
+  /** Unix ms of the last good root sign-in check. */
+  checkedAt: z.number().int().nonnegative().optional(),
+  /** added: the line for the provider's console (as root on the host) that copies the checked key to root. */
+  consoleCommand: z.string().optional(),
+  /** The last check or handoff failed: why (never a secret). */
+  problem: z.string().optional(),
+})
+export type DesktopAdminKey = z.infer<typeof DesktopAdminKeySchema>
+
+export const DesktopAdminKeyExportSchema = z.object({
+  /** false: the user said no or closed the Save dialog. */
+  saved: z.boolean(),
+  /** Where the private key went (0600). */
+  file: z.string().optional(),
+  /** `ssh -i "<file>" root@<host>` (with -p for another port). */
+  sshCommand: z.string().optional(),
+})
+export type DesktopAdminKeyExport = z.infer<typeof DesktopAdminKeyExportSchema>
 
 /** `GET /projects/:id/archive.zip?check=1`: what the download would carry. */
 export const ProjectArchiveCheckSchema = z.object({

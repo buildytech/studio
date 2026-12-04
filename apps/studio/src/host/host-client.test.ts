@@ -39,6 +39,13 @@ async function exercise(h: HostClient): Promise<void> {
   await h.desktopProvision()
   await h.desktopProvisionStart({ address: "203.0.113.5", password: "pw" })
   await h.desktopSaveArchive({ projectId: "p1" })
+  await h.desktopAdminKey()
+  await h.desktopAdminKeyCreate()
+  await h.desktopAdminKeyCheck()
+  await h.desktopAdminKeyExport()
+  await h.desktopSaveReport()
+  await h.hostDiagnosticsLogs()
+  await h.hostDiagnosticsDoctor()
   await h.cursorAccount()
   await h.listMyCredentials()
   await h.putMyCredential("cursor-sdk", "cursor", "k")
@@ -78,7 +85,10 @@ async function exercise(h: HostClient): Promise<void> {
 describe("HostClient ↔ host seam contract (docs/adr/0002)", () => {
   test("every call maps to a seam route and every seam route has a call", async () => {
     const calls: Call[] = []
-    await exercise(new HttpHostClient({ baseUrl: HOST_SEAM_PREFIX, fetch: recordingFetch(calls) }))
+    const h = new HttpHostClient({ baseUrl: HOST_SEAM_PREFIX, fetch: recordingFetch(calls) })
+    await exercise(h)
+    // Downloads the browser fetches by URL (no JSON call): the report bundle.
+    calls.push({ method: "GET", url: h.hostDiagnosticsReportUrl() })
     const unmatched = calls.filter((c) => !matchRoute(c)).map((c) => `${c.method} ${c.url}`)
     expect(unmatched).toEqual([])
     const covered = new Set(calls.map((c) => matchRoute(c)!).map((r) => `${r.method} ${r.path}`))
@@ -89,6 +99,7 @@ describe("HostClient ↔ host seam contract (docs/adr/0002)", () => {
   test("the archive URL is the seam route, for a browser download", () => {
     const h = new HttpHostClient({ baseUrl: HOST_SEAM_PREFIX, fetch: recordingFetch([]) })
     expect(matchRoute({ method: "GET", url: h.projectArchiveUrl("p1") })?.path).toBe("/projects/:id/archive.zip")
+    expect(matchRoute({ method: "GET", url: h.hostDiagnosticsReportUrl() })?.path).toBe("/host/diagnostics/report")
   })
 
   test("a cloud base URL prefixes every request and the auth hook adds headers", async () => {

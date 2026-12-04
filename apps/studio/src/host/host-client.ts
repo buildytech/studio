@@ -5,10 +5,13 @@ import {
   type DesktopConnectInput,
   type DesktopArchive,
   type DesktopArchiveInput,
+  type DesktopAdminKey,
+  type DesktopAdminKeyExport,
   type DesktopConnection,
   type DesktopProvision,
   type DesktopProvisionInput,
   type HostCapabilities,
+  type HostDiagnostics,
   type ProjectArchiveCheck,
 } from "@buildy/agent-contract"
 import { ApiError } from "../chat/banner"
@@ -98,6 +101,24 @@ export class HttpHostClient {
   /** The server's Studio in the desktop app: the app's Save dialog, then the project's ZIP written there (404 elsewhere). */
   readonly desktopSaveArchive = (input: DesktopArchiveInput) =>
     this.request<DesktopArchive>("/desktop/archive", { method: "POST", body: JSON.stringify(input) })
+
+  /**
+   * The server's admin key (desktop app only, ADR 0006 in vibechat-desktop): its state for the saved server, a new
+   * one for a server set up before 0.2.18 (connected), a root sign-in check, and the export (the app asks the OS,
+   * then its Save dialog; the private key never reaches the webview).
+   */
+  readonly desktopAdminKey = () => this.request<DesktopAdminKey>("/desktop/admin-key")
+  readonly desktopAdminKeyCreate = () => this.request<DesktopAdminKey>("/desktop/admin-key", { method: "POST", body: "{}" })
+  readonly desktopAdminKeyCheck = () => this.request<DesktopAdminKey>("/desktop/admin-key/check", { method: "POST", body: "{}" })
+  readonly desktopAdminKeyExport = () =>
+    this.request<DesktopAdminKeyExport>("/desktop/admin-key/export", { method: "POST", body: "{}" })
+  /** The server's diagnostics report saved by the desktop app (its Save dialog); 404 elsewhere (the browser downloads it). */
+  readonly desktopSaveReport = () => this.request<DesktopArchive>("/desktop/report", { method: "POST", body: "{}" })
+
+  /** Server diagnostics without SSH: the log tail, the doctor, and the report bundle (a download, not JSON). */
+  readonly hostDiagnosticsLogs = (lines = 300) => this.request<HostDiagnostics>(`/host/diagnostics/logs?lines=${lines}`)
+  readonly hostDiagnosticsDoctor = () => this.request<HostDiagnostics>("/host/diagnostics/doctor")
+  readonly hostDiagnosticsReportUrl = () => `${this.baseUrl}/host/diagnostics/report`
 
   /** The project's ZIP (a download, not JSON): for the browser; `projectArchiveCheck` asks first. */
   readonly projectArchiveUrl = (id: string) => `${this.baseUrl}/projects/${encodeURIComponent(id)}/archive.zip`

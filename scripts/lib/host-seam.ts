@@ -9,6 +9,8 @@ import {
   DESKTOP_TUNNEL_USER,
   DesktopArchiveInputSchema,
   DesktopArchiveSchema,
+  DesktopAdminKeyExportSchema,
+  DesktopAdminKeySchema,
   DesktopConnectionSchema,
   DesktopProvisionInputSchema,
   DesktopProvisionSchema,
@@ -23,7 +25,10 @@ import {
   HOST_SESSION_PATH,
   HOST_TICKET_PARAM,
   HOST_TICKET_TTL_SECONDS,
+  HostAdminKeyHandoffSchema,
+  HostAdminKeyInputSchema,
   HostCapabilitiesSchema,
+  HostDiagnosticsSchema,
   HostHelloSchema,
 } from "../../packages/agent-contract/src/host"
 
@@ -55,6 +60,11 @@ export function hostSeamJson(): string {
     provisionSubsteps: { incus: [...DESKTOP_PROVISION_SUBSTEPS.incus], container: [...DESKTOP_PROVISION_SUBSTEPS.container] },
     desktopArchive: Object.keys(DesktopArchiveSchema.shape),
     desktopArchiveInput: Object.keys(DesktopArchiveInputSchema.shape),
+    desktopAdminKey: Object.keys(DesktopAdminKeySchema.shape),
+    desktopAdminKeyExport: Object.keys(DesktopAdminKeyExportSchema.shape),
+    hostDiagnostics: Object.keys(HostDiagnosticsSchema.shape),
+    hostAdminKeyInput: Object.keys(HostAdminKeyInputSchema.shape),
+    hostAdminKeyHandoff: Object.keys(HostAdminKeyHandoffSchema.shape),
   }
   return `${JSON.stringify(doc, null, 2)}\n`
 }

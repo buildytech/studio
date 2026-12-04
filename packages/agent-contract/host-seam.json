@@ -153,6 +153,18 @@
     {
       "method": "POST",
       "path": "/projects/:id/agent/runs/:rid/feedback"
+    },
+    {
+      "method": "GET",
+      "path": "/host/diagnostics/logs"
+    },
+    {
+      "method": "GET",
+      "path": "/host/diagnostics/doctor"
+    },
+    {
+      "method": "GET",
+      "path": "/host/diagnostics/report"
     }
   ],
   "protocol": 1,
@@ -180,6 +192,10 @@
     {
       "method": "POST",
       "path": "/auth/ticket"
+    },
+    {
+      "method": "PUT",
+      "path": "/host/admin-key"
     }
   ],
   "desktop": [
@@ -206,6 +222,26 @@
     {
       "method": "POST",
       "path": "/desktop/archive"
+    },
+    {
+      "method": "GET",
+      "path": "/desktop/admin-key"
+    },
+    {
+      "method": "POST",
+      "path": "/desktop/admin-key"
+    },
+    {
+      "method": "POST",
+      "path": "/desktop/admin-key/check"
+    },
+    {
+      "method": "POST",
+      "path": "/desktop/admin-key/export"
+    },
+    {
+      "method": "POST",
+      "path": "/desktop/report"
     }
   ],
   "desktopConnection": [
@@ -268,5 +304,34 @@
   ],
   "desktopArchiveInput": [
     "projectId"
+  ],
+  "desktopAdminKey": [
+    "state",
+    "address",
+    "publicKey",
+    "fingerprint",
+    "source",
+    "checkedAt",
+    "consoleCommand",
+    "problem"
+  ],
+  "desktopAdminKeyExport": [
+    "saved",
+    "file",
+    "sshCommand"
+  ],
+  "hostDiagnostics": [
+    "kind",
+    "text",
+    "source",
+    "ok",
+    "at"
+  ],
+  "hostAdminKeyInput": [
+    "publicKey"
+  ],
+  "hostAdminKeyHandoff": [
+    "path",
+    "sha256"
   ]
 }
