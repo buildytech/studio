@@ -44,6 +44,8 @@ async function exercise(h: HostClient): Promise<void> {
   await h.desktopAdminKeyCheck()
   await h.desktopAdminKeyExport()
   await h.desktopSaveReport()
+  await h.desktopUpdateStatus()
+  await h.desktopUpdateNow()
   await h.hostDiagnosticsLogs()
   await h.hostDiagnosticsDoctor()
   await h.cursorAccount()

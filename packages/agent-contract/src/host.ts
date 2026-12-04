@@ -196,6 +196,45 @@ export const HostAdminKeyHandoffSchema = z.object({
 export type HostAdminKeyHandoff = z.infer<typeof HostAdminKeyHandoffSchema>
 
 /**
+ * `POST /host/update` and `GET /host/update/status` (Bearer only). `state` is `requested` (the request file is
+ * written, the root updater has not started), `idle` (no request yet), `running`, `up_to_date` (already the latest official release),
+ * `installed` (a newer official release is now installed) or `failed`. No client arguments: the updater picks the
+ * latest official tag itself.
+ */
+export const HostUpdateStatusSchema = z.object({
+  state: z.enum(["idle", "requested", "running", "up_to_date", "installed", "failed"]),
+  current: z.string().optional(),
+  latest: z.string().optional(),
+  installed: z.string().optional(),
+  error: z.string().optional(),
+  requestedAt: z.number().int().optional(),
+  startedAt: z.number().int().optional(),
+  finishedAt: z.number().int().optional(),
+  at: z.string().min(1),
+})
+export type HostUpdateStatus = z.infer<typeof HostUpdateStatusSchema>
+
+/**
+ * `GET` and `POST /desktop/update`. `supported` is false on a server too old for the route (run `command` as root).
+ * `serverVersion` is the live server after a reconnect.
+ */
+export const DesktopUpdateSchema = z.object({
+  supported: z.boolean(),
+  command: z.string().min(1),
+  state: HostUpdateStatusSchema.shape.state.optional(),
+  current: z.string().optional(),
+  latest: z.string().optional(),
+  installed: z.string().optional(),
+  error: z.string().optional(),
+  requestedAt: z.number().int().optional(),
+  startedAt: z.number().int().optional(),
+  finishedAt: z.number().int().optional(),
+  at: z.string().optional(),
+  serverVersion: z.string().optional(),
+})
+export type DesktopUpdate = z.infer<typeof DesktopUpdateSchema>
+
+/**
  * Remote host (vibechat-server on the user's server, docs/adr/0002 addendum):
  * the desktop app checks the protocol in `GET /host/hello` before it opens the
  * window, and authenticates with the host token (32 random bytes; the server
@@ -240,7 +279,7 @@ export type HostTicket = z.infer<typeof HostTicketSchema>
 /**
  * Routes of the remote host that the desktop app (Go) calls, not the Studio;
  * relative to `HOST_SEAM_PREFIX`. `GET /host/hello` needs no auth; `POST
- * /auth/ticket` and `PUT /host/admin-key` need the Bearer host token (a session
+ * /auth/ticket`, `PUT /host/admin-key` and the update routes need the Bearer host token (a session
  * cookie is not enough).
  */
 export const HOST_REMOTE_ROUTES: readonly HostSeamRoute[] = [
@@ -254,6 +293,14 @@ export const HOST_REMOTE_ROUTES: readonly HostSeamRoute[] = [
    * host's sshd.
    */
   { method: "PUT", path: "/host/admin-key" },
+  /**
+   * On-demand official update (ADR 0007 in vibechat-desktop), Bearer host token only, no arguments: the service user
+   * writes a request file; a systemd path unit starts the existing root `vibechat-update.service` (`vibechat-server
+   * update`, the same checked official .deb as the daily timer). `GET /host/update/status` is the progress. The service
+   * user and the agents never gain root or sudo.
+   */
+  { method: "POST", path: "/host/update" },
+  { method: "GET", path: "/host/update/status" },
 ]
 
 /**
@@ -278,6 +325,9 @@ export const HOST_DESKTOP_ROUTES: readonly HostSeamRoute[] = [
   { method: "POST", path: "/desktop/admin-key/check" },
   { method: "POST", path: "/desktop/admin-key/export" },
   { method: "POST", path: "/desktop/report" },
+  /** On-demand official server update (ADR 0007 in vibechat-desktop): start it, and its status (the app calls the Bearer host routes). */
+  { method: "GET", path: "/desktop/update" },
+  { method: "POST", path: "/desktop/update" },
 ]
 
 /**

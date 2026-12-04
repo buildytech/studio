@@ -7,6 +7,7 @@ import {
   type DesktopArchiveInput,
   type DesktopAdminKey,
   type DesktopAdminKeyExport,
+  type DesktopUpdate,
   type DesktopConnection,
   type DesktopProvision,
   type DesktopProvisionInput,
@@ -114,6 +115,9 @@ export class HttpHostClient {
     this.request<DesktopAdminKeyExport>("/desktop/admin-key/export", { method: "POST", body: "{}" })
   /** The server's diagnostics report saved by the desktop app (its Save dialog); 404 elsewhere (the browser downloads it). */
   readonly desktopSaveReport = () => this.request<DesktopArchive>("/desktop/report", { method: "POST", body: "{}" })
+  /** On-demand official server update (desktop app; 404 elsewhere). POST starts it; GET is the status. */
+  readonly desktopUpdateStatus = () => this.request<DesktopUpdate>("/desktop/update")
+  readonly desktopUpdateNow = () => this.request<DesktopUpdate>("/desktop/update", { method: "POST", body: "{}" })
 
   /** Server diagnostics without SSH: the log tail, the doctor, and the report bundle (a download, not JSON). */
   readonly hostDiagnosticsLogs = (lines = 300) => this.request<HostDiagnostics>(`/host/diagnostics/logs?lines=${lines}`)

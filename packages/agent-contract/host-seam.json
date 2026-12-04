@@ -196,6 +196,14 @@
     {
       "method": "PUT",
       "path": "/host/admin-key"
+    },
+    {
+      "method": "POST",
+      "path": "/host/update"
+    },
+    {
+      "method": "GET",
+      "path": "/host/update/status"
     }
   ],
   "desktop": [
@@ -242,6 +250,14 @@
     {
       "method": "POST",
       "path": "/desktop/report"
+    },
+    {
+      "method": "GET",
+      "path": "/desktop/update"
+    },
+    {
+      "method": "POST",
+      "path": "/desktop/update"
     }
   ],
   "desktopConnection": [
@@ -333,5 +349,30 @@
   "hostAdminKeyHandoff": [
     "path",
     "sha256"
+  ],
+  "hostUpdateStatus": [
+    "state",
+    "current",
+    "latest",
+    "installed",
+    "error",
+    "requestedAt",
+    "startedAt",
+    "finishedAt",
+    "at"
+  ],
+  "desktopUpdate": [
+    "supported",
+    "command",
+    "state",
+    "current",
+    "latest",
+    "installed",
+    "error",
+    "requestedAt",
+    "startedAt",
+    "finishedAt",
+    "at",
+    "serverVersion"
   ]
 }

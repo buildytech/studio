@@ -28,8 +28,10 @@ import {
   HostAdminKeyHandoffSchema,
   HostAdminKeyInputSchema,
   HostCapabilitiesSchema,
+  DesktopUpdateSchema,
   HostDiagnosticsSchema,
   HostHelloSchema,
+  HostUpdateStatusSchema,
 } from "../../packages/agent-contract/src/host"
 
 export const HOST_SEAM_JSON_PATH = "packages/agent-contract/host-seam.json"
@@ -65,6 +67,8 @@ export function hostSeamJson(): string {
     hostDiagnostics: Object.keys(HostDiagnosticsSchema.shape),
     hostAdminKeyInput: Object.keys(HostAdminKeyInputSchema.shape),
     hostAdminKeyHandoff: Object.keys(HostAdminKeyHandoffSchema.shape),
+    hostUpdateStatus: Object.keys(HostUpdateStatusSchema.shape),
+    desktopUpdate: Object.keys(DesktopUpdateSchema.shape),
   }
   return `${JSON.stringify(doc, null, 2)}\n`
 }

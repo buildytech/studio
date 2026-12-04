@@ -20,6 +20,8 @@ import {
   DesktopAdminKeySchema,
   DesktopAdminKeyExportSchema,
   HostAdminKeyHandoffSchema,
+  HostUpdateStatusSchema,
+  DesktopUpdateSchema,
   HostAdminKeyInputSchema,
   HostDiagnosticsSchema,
 } from "./host"
@@ -72,9 +74,9 @@ describe("desktop host seam (docs/adr/0002)", () => {
     expect(AgentSettingsPatchSchema.parse({ default: "pi" })).toEqual({ default: "pi" })
   })
 
-  test("remote routes are the app's own: hello, the ticket and the admin key handoff, apart from the Studio's", () => {
+  test("remote routes are the app's own: hello, the ticket, the admin key handoff and the update, apart from the Studio's", () => {
     const seam = new Set(HOST_SEAM_ROUTES.map((r) => `${r.method} ${r.path}`))
-    expect(HOST_REMOTE_ROUTES.map((r) => `${r.method} ${r.path}`)).toEqual(["GET /host/hello", "POST /auth/ticket", "PUT /host/admin-key"])
+    expect(HOST_REMOTE_ROUTES.map((r) => `${r.method} ${r.path}`)).toEqual(["GET /host/hello", "POST /auth/ticket", "PUT /host/admin-key", "POST /host/update", "GET /host/update/status"])
     for (const r of HOST_REMOTE_ROUTES) expect(seam.has(`${r.method} ${r.path}`)).toBe(false)
     expect(HOST_SESSION_PATH.startsWith("/runtime")).toBe(false)
     expect(HOST_MIN_CLIENT_PROTOCOL).toBeLessThanOrEqual(HOST_PROTOCOL)
@@ -175,5 +177,23 @@ describe("desktop host seam (docs/adr/0002)", () => {
     expect(() => HostAdminKeyHandoffSchema.parse({ path: "/var/lib/vibechat/admin-key.pub", sha256: "abc" })).toThrow()
     const diag = HOST_SEAM_ROUTES.filter((r) => r.path.startsWith("/host/diagnostics/")).map((r) => `${r.method} ${r.path}`)
     expect(diag).toEqual(["GET /host/diagnostics/logs", "GET /host/diagnostics/doctor", "GET /host/diagnostics/report"])
+  })
+
+  test("update now (ADR 0007 in vibechat-desktop)", () => {
+    const st = HostUpdateStatusSchema.parse({ state: "up_to_date", current: "0.2.18", latest: "v0.2.18", at: "2026-12-04T12:00:00Z" })
+    expect(st.installed).toBeUndefined()
+    expect(() => HostUpdateStatusSchema.parse({ state: "queued", at: "x" })).toThrow()
+    const d = DesktopUpdateSchema.parse({ supported: false, command: "sudo vibechat-server update" })
+    expect(d.state).toBeUndefined()
+    expect(DesktopUpdateSchema.parse({
+      supported: true,
+      command: "sudo vibechat-server update",
+      state: "installed",
+      installed: "v0.2.19",
+      at: "2026-12-04T12:00:00Z",
+      serverVersion: "0.2.19",
+    }).serverVersion).toBe("0.2.19")
+    const remote = HOST_REMOTE_ROUTES.filter((r) => r.path.startsWith("/host/update")).map((r) => `${r.method} ${r.path}`)
+    expect(remote).toEqual(["POST /host/update", "GET /host/update/status"])
   })
 })
