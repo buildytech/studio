@@ -41,3 +41,24 @@ export function nextHidden(hidden: readonly string[], modelId: string, visible: 
   else set.add(modelId)
   return [...set]
 }
+
+/** Models whose label or id contains every word of the query (case- and ё-insensitive); all of them for an empty one. */
+export function filterModels<M extends { id: string; label: string }>(models: readonly M[], query: string): M[] {
+  const norm = (s: string) => s.toLowerCase().replaceAll("ё", "е")
+  const words = norm(query).split(/\s+/).filter(Boolean)
+  if (!words.length) return [...models]
+  return models.filter((m) => {
+    const hay = norm(`${m.label} ${m.id}`)
+    return words.every((w) => hay.includes(w))
+  })
+}
+
+/** The hidden-model list after every one of ids is shown (visible) or hidden; other models keep their state. */
+export function setAllHidden(hidden: readonly string[], ids: readonly string[], visible: boolean): string[] {
+  const set = new Set(hidden)
+  for (const id of ids) {
+    if (visible) set.delete(id)
+    else set.add(id)
+  }
+  return [...set]
+}

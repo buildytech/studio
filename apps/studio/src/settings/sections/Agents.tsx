@@ -4,8 +4,8 @@ import type { AgentEntry, AgentSettings, AgentSettingsPatch } from "@buildy/agen
 import { api } from "../../api"
 import { t } from "../../i18n"
 import { tset } from "../../i18n/settings"
-import { Box, Checkbox, Label, Radio, Text } from "../../primitives"
-import { AGENT_STATUS_HINT, AGENT_STATUS_LABEL, nextEnabled, nextHidden } from "../agent-status"
+import { Box, Button, Checkbox, Input, Label, Radio, Text } from "../../primitives"
+import { AGENT_STATUS_HINT, AGENT_STATUS_LABEL, filterModels, nextEnabled, nextHidden, setAllHidden } from "../agent-status"
 
 /**
  * Agents (server): which of the agents this edition allows are on, which one new chats use, and which models the chat
@@ -16,6 +16,9 @@ export default function Agents(): JSX.Element {
   const [error, setError] = createSignal("")
   const [notice, setNotice] = createSignal("")
   const [busy, setBusy] = createSignal(false)
+  /** The model search, per agent runtime. */
+  const [queries, setQueries] = createSignal<Record<string, string>>({})
+  const query = (runtime: string) => queries()[runtime] ?? ""
 
   void api
     .agentSettings()
@@ -96,7 +99,46 @@ export default function Agents(): JSX.Element {
                         <Text tag="legend" class="settings-card-title">{tset("agents.modelsTitle")}</Text>
                         <Show when={a.models.length > 0} fallback={<Text class="settings-card-sub">{tset("agents.noModels")}</Text>}>
                           <Text class="settings-card-sub">{tset("agents.modelsLead")}</Text>
-                          <For each={a.models}>
+                          <Text class="settings-card-sub" data-models-count>
+                            {tset("agents.modelsCount", { shown: a.models.filter((m) => !m.hidden).length, total: a.models.length })}
+                          </Text>
+                          <Input
+                            class="input"
+                            type="search"
+                            value={query(a.runtime)}
+                            aria-label={tset("agents.modelsSearch")}
+                            placeholder={tset("agents.modelsSearch")}
+                            autocomplete="off"
+                            spellcheck={false}
+                            onInput={(e) => {
+                              const v = e.currentTarget.value
+                              setQueries((q) => ({ ...q, [a.runtime]: v }))
+                            }}
+                          />
+                          <Box class="settings-actions">
+                            <Button
+                              class="btn ghost"
+                              type="button"
+                              data-models-all="off"
+                              disabled={busy() || filterModels(a.models, query(a.runtime)).length === 0}
+                              onClick={() => void apply({ hiddenModels: setAllHidden(s().hiddenModels, filterModels(a.models, query(a.runtime)).map((m) => m.id), false) })}
+                            >
+                              {query(a.runtime).trim() ? tset("agents.modelsFoundOff") : tset("agents.modelsAllOff")}
+                            </Button>
+                            <Button
+                              class="btn ghost"
+                              type="button"
+                              data-models-all="on"
+                              disabled={busy() || filterModels(a.models, query(a.runtime)).length === 0}
+                              onClick={() => void apply({ hiddenModels: setAllHidden(s().hiddenModels, filterModels(a.models, query(a.runtime)).map((m) => m.id), true) })}
+                            >
+                              {query(a.runtime).trim() ? tset("agents.modelsFoundOn") : tset("agents.modelsAllOn")}
+                            </Button>
+                          </Box>
+                          <Show when={filterModels(a.models, query(a.runtime)).length === 0}>
+                            <Text class="settings-card-sub">{tset("agents.modelsNoMatch")}</Text>
+                          </Show>
+                          <For each={filterModels(a.models, query(a.runtime))}>
                             {(m) => (
                               <Label class="settings-check">
                                 <Checkbox
