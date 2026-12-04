@@ -96,7 +96,7 @@
     "editor.zipImportPreparing": "Importing the ZIP…",
     "editor.zipImportStep": "Uploading and unpacking the project",
     "editor.zipImportTitle": "Importing the ZIP",
-    "editor.zipImportWaitHint": "A Go template usually takes about half a minute.",
+    "editor.zipImportWaitHint": "First start usually takes up to half a minute for Go and up to a minute for Rust.",
     "editor.zipImported": "Project imported",
     "editor.zipPreparing": "Preparing the ZIP…",
     "editor.zipSaved": "ZIP saved: {file}",

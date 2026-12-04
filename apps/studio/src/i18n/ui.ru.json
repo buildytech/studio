@@ -96,7 +96,7 @@
     "editor.zipImportPreparing": "Импортируем архив…",
     "editor.zipImportStep": "Загружаем и распаковываем проект",
     "editor.zipImportTitle": "Импортируем архив",
-    "editor.zipImportWaitHint": "Для шаблона на Go обычно нужно около полуминуты.",
+    "editor.zipImportWaitHint": "Первый запуск обычно занимает до полуминуты для Go и до минуты для Rust.",
     "editor.zipImported": "Проект импортирован",
     "editor.zipPreparing": "Готовим архив…",
     "editor.zipSaved": "Архив сохранён: {file}",
