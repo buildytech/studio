@@ -20,6 +20,8 @@ import { Box, Button, Input, Text } from "../../primitives"
 import { AppIcon } from "../../app-icons"
 import { PreviewFrame } from "../../vendor-ui/PreviewFrame"
 import { PreviewBuildStrip } from "./PreviewBuildStrip"
+import { PreviewDataDialog } from "./PreviewDataDialog"
+import { hasPreviewData, type PreviewDataMode } from "../../preview-data"
 import { t } from "../../i18n"
 
 /** One preview window per project, shared by every panel instance (a reload of the panel keeps the handle). */
@@ -33,6 +35,7 @@ export default function PreviewPanel(props: StudioPanelProps): JSX.Element {
   const [booting, setBooting] = createSignal(false)
   const [frameGen, setFrameGen] = createSignal(0)
   const [routeDraft, setRouteDraft] = createSignal("/")
+  const [dataOpen, setDataOpen] = createSignal(false)
 
   /** Grant URL for the current frame generation; assigned to the iframe once. */
   let armedGrant: string | null = null
@@ -71,6 +74,7 @@ export default function PreviewPanel(props: StudioPanelProps): JSX.Element {
     updateStatus("idle")
     setInfo(null)
     setNotice("")
+    setDataOpen(false)
     setWindowOpen(previewWindows.isOpen(props.projectId))
   })
 
@@ -290,6 +294,18 @@ export default function PreviewPanel(props: StudioPanelProps): JSX.Element {
     await ensure()
   }
 
+  /** Reset or restore the preview database (the host backs up, wipes and restarts the preview), then follow the new start. */
+  const runPreviewData = (mode: PreviewDataMode) => {
+    const id = props.projectId
+    return mode === "restore" ? api.restorePreviewData(id) : api.resetPreviewData(id)
+  }
+
+  /** The host restarted the preview: drop the old frame and follow the build until the site answers again. */
+  const followPreviewData = () => {
+    clearFrame({ clearBooting: false })
+    void ensure()
+  }
+
   const openPreviewInNewTab = () => {
     const id = props.projectId
     if (!id) return
@@ -372,6 +388,19 @@ export default function PreviewPanel(props: StudioPanelProps): JSX.Element {
               onClick={() => void stop()}
             >
               <AppIcon name="stop" size={14} filled />
+            </Button>
+          </Show>
+          <Show when={hasPreviewData(info())}>
+            <Button
+              type="button"
+              class="side-icon-btn"
+              title={tprev("data.openTitle")}
+              aria-label={tprev("data.openTitle")}
+              disabled={runnerStarting()}
+              onClick={() => setDataOpen(true)}
+              data-preview-data-open
+            >
+              <AppIcon name="database" size={15} />
             </Button>
           </Show>
           <Button
@@ -457,6 +486,14 @@ export default function PreviewPanel(props: StudioPanelProps): JSX.Element {
           <PreviewBuildStrip build={info()?.build} quiet />
         </Show>
       </Box>
+      <Show when={dataOpen()}>
+        <PreviewDataDialog
+          load={() => api.previewData(props.projectId)}
+          run={runPreviewData}
+          onDone={followPreviewData}
+          onClose={() => setDataOpen(false)}
+        />
+      </Show>
     </Box>
   )
 }

@@ -136,4 +136,50 @@ export type PreviewStatusInfo = {
   publicOrigin?: boolean
   build?: PreviewBuild
   setup?: SetupProgress
+  /** Present when the project's preview has a database the host can reset (vibechat-desktop ADR 0010); absent before 0.2.22. */
+  data?: PreviewDataSummary
+}
+
+/** The last reset or restore of the preview data. */
+export type PreviewDataLast = { action: "reset" | "restore" | string; at: string; backupId?: string; restoredFrom?: string }
+
+/** The `data` object of GET /projects/:id/status. */
+export type PreviewDataSummary = {
+  supported: boolean
+  /** pocketbase (Go starter) | sqlite (Rust starter). */
+  kind?: "pocketbase" | "sqlite" | string
+  backups?: number
+  last?: PreviewDataLast
+}
+
+export type PreviewDataBackup = { id: string; createdAt: string; reason: "reset" | "before-restore" | string; files: number; bytes: number }
+
+/** GET /projects/:id/preview-data. */
+export type PreviewDataInfo = {
+  supported: boolean
+  kind?: string
+  seed?: string
+  hasData?: boolean
+  bytes?: number
+  /** The data is over the backup limit: a reset is refused (413), nothing changes. */
+  tooLarge?: boolean
+  keep?: number
+  /** Newest first. */
+  backups?: PreviewDataBackup[]
+  last?: PreviewDataLast
+}
+
+/** POST /projects/:id/preview-data/reset and /restore. */
+export type PreviewDataResult = {
+  ok: boolean
+  action: "reset" | "restore" | string
+  /** The backup made first (null when there was no data). */
+  backup: PreviewDataBackup | null
+  removed: number
+  restoredFrom?: string
+  restarted: boolean
+  restartError?: string
+  status?: string
+  previewUrl?: string
+  build?: PreviewBuild
 }

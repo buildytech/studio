@@ -1,0 +1,10 @@
+/* The confirm of "Reset preview data" (lazy Preview chunk). Tokens only; the modal frame is the Studio's .modal-card. */
+.preview-data-card {
+  max-width: 440px;
+}
+.preview-data-warn {
+  color: var(--destructive);
+}
+.preview-data-backups {
+  color: var(--muted-foreground);
+}

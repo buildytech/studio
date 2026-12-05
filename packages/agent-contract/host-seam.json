@@ -79,6 +79,18 @@
     },
     {
       "method": "GET",
+      "path": "/projects/:id/preview-data"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/preview-data/reset"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/preview-data/restore"
+    },
+    {
+      "method": "GET",
       "path": "/projects/:id/files"
     },
     {

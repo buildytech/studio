@@ -21,6 +21,8 @@ import type {
   AgentSession,
   AgentTranscriptMessage,
   CursorAccount,
+  PreviewDataInfo,
+  PreviewDataResult,
   PreviewStatusInfo,
   Project,
   PromptOutcome,
@@ -211,6 +213,18 @@ export class HttpHostClient {
       `/projects/${id}/preview/grant`,
       { method: "POST" },
     )
+  /** The preview database of the project: its backups and what it holds (`supported: false` for a template without one). */
+  readonly previewData = (id: string) =>
+    this.request<PreviewDataInfo>(`/projects/${encodeURIComponent(id)}/preview-data`)
+  /** Back the data up, wipe it and start the preview again so the starter seeds (destructive: the Studio confirms first). */
+  readonly resetPreviewData = (id: string) =>
+    this.request<PreviewDataResult>(`/projects/${encodeURIComponent(id)}/preview-data/reset`, { method: "POST", body: "{}" })
+  /** Put a backup (default the latest) back; what it replaces is backed up first. */
+  readonly restorePreviewData = (id: string, backupId?: string) =>
+    this.request<PreviewDataResult>(`/projects/${encodeURIComponent(id)}/preview-data/restore`, {
+      method: "POST",
+      body: JSON.stringify(backupId ? { backupId } : {}),
+    })
   /** Nested workspace tree for Studio Editor. */
   readonly listProjectFiles = (projectId: string) =>
     this.request<{ tree: WorkspaceTreeNode[] }>(

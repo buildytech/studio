@@ -128,6 +128,23 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   { method: "POST", path: "/projects/:id/stop" },
   { method: "GET", path: "/projects/:id/status" },
   { method: "POST", path: "/projects/:id/preview/grant" },
+  /**
+   * Preview data: the database a starter keeps for its preview (PocketBase `pb_data` for the Go starter, SQLite for the
+   * Rust one; gitignored, filled from the starter's seeds only while its tables are empty). A template without one
+   * answers `{ supported: false }` (GET) or 409 (POST) and has no `data` object in the status.
+   * - `GET preview-data` -> `{ supported, kind, seed, hasData, bytes, keep, backups: [{ id, createdAt, reason, files, bytes }], last? }`
+   *   (backups newest first; the host keeps the newest `keep`, 5).
+   * - `POST preview-data/reset` `{}`: stop the preview, back the data up (`.vibechat/backups/<id>/`), wipe it, start the
+   *   preview again so the starter migrates and seeds; answers `{ ok, action, backup, removed, restarted, restartError?,
+   *   status, previewUrl, build? }`. The build state (`GET status` `build`) shows the new start.
+   * - `POST preview-data/restore` `{ backupId? }`: the same with a backup (default the latest) copied back instead of a
+   *   fresh seed; what it replaces is backed up first (`reason: "before-restore"`).
+   * Errors: 404 no such backup, 409 not a project with a preview database / the agent is working / an import is open /
+   * another change is running, 413 the data is too large to back up (nothing is changed).
+   */
+  { method: "GET", path: "/projects/:id/preview-data" },
+  { method: "POST", path: "/projects/:id/preview-data/reset" },
+  { method: "POST", path: "/projects/:id/preview-data/restore" },
   { method: "GET", path: "/projects/:id/files" },
   { method: "GET", path: "/projects/:id/file" },
   { method: "PUT", path: "/projects/:id/file" },
