@@ -1,0 +1,89 @@
+/* Editor file operations: the tree toolbar, the row menu (lazy with the editor chunk). */
+.ws-tree-tools {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.25rem 0.35rem;
+  background: var(--bg-elevated);
+  border-bottom: 1px solid var(--border);
+}
+.ws-tool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+.ws-tool:hover:not(:disabled) {
+  background: var(--panel-muted);
+  color: var(--text);
+}
+.ws-tool:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+}
+.ws-tool:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ws-tool-gap {
+  flex: 1;
+}
+.ws-tree-row.picked:not(.selected) {
+  background: var(--panel-muted);
+}
+.ws-menu {
+  position: fixed;
+  z-index: 60;
+  left: var(--menu-x, 0);
+  top: var(--menu-y, 0);
+  min-width: 11rem;
+  display: flex;
+  flex-direction: column;
+  padding: 0.25rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--shadow) 45%, transparent);
+}
+.ws-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.78rem;
+  text-align: left;
+  cursor: pointer;
+}
+.ws-menu-item:hover,
+.ws-menu-item:focus-visible {
+  background: var(--panel-muted);
+  outline: none;
+}
+.ws-menu-item.danger {
+  color: var(--danger);
+}
+.ws-menu-empty {
+  padding: 0.35rem 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.file-op-hint {
+  margin: 0;
+  font-size: 0.75rem;
+}

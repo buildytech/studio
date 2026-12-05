@@ -48,6 +48,14 @@ export type WorkspaceTreeNode = {
   type: "file" | "dir"
   children?: WorkspaceTreeNode[]
 }
+/** Answer of the editor file operations (POST /projects/:id/fs/*). */
+export type WorkspaceFileOpResult = {
+  ok: boolean
+  path: string
+  type: "file" | "dir"
+  /** rename and copy: the source path. */
+  from?: string
+}
 export type AgentSession = {
   id: string
   projectId: string

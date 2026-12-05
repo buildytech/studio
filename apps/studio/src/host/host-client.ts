@@ -27,6 +27,7 @@ import type {
   RunFeedbackInput,
   Template,
   UserCredential,
+  WorkspaceFileOpResult,
   WorkspaceTreeNode,
 } from "./types"
 
@@ -232,6 +233,21 @@ export class HttpHostClient {
         body: JSON.stringify({ path: filePath, content }),
       },
     )
+  /** Editor file operations; paths are workspace-relative. The host refuses an existing target (409). */
+  readonly createProjectEntry = (projectId: string, entryPath: string, type: "file" | "dir") =>
+    this.fsOp("create", projectId, { path: entryPath, type })
+  readonly renameProjectEntry = (projectId: string, from: string, to: string) =>
+    this.fsOp("rename", projectId, { from, to })
+  readonly copyProjectEntry = (projectId: string, from: string, to: string) =>
+    this.fsOp("copy", projectId, { from, to })
+  readonly deleteProjectEntry = (projectId: string, entryPath: string, recursive = false) =>
+    this.fsOp("delete", projectId, { path: entryPath, recursive })
+  private fsOp(op: "create" | "rename" | "copy" | "delete", projectId: string, body: Record<string, unknown>) {
+    return this.request<WorkspaceFileOpResult>(`/projects/${encodeURIComponent(projectId)}/fs/${op}`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    })
+  }
   readonly agentCapabilities = (projectId: string) =>
     this.request<AgentCapabilities>(`/projects/${projectId}/agent/capabilities`)
   readonly agentSessions = (projectId: string) =>

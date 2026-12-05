@@ -131,6 +131,21 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   { method: "GET", path: "/projects/:id/files" },
   { method: "GET", path: "/projects/:id/file" },
   { method: "PUT", path: "/projects/:id/file" },
+  /**
+   * Editor file operations on the project folder (all `{ path }` values are workspace-relative, slash form; no `..`,
+   * no absolute path, nothing under `.git` or `.vibechat`, no symlink out of the project). Each answers
+   * `{ ok: true, path, type }` (`rename` and `copy` also `from`) and the host records it as a "Studio edits" commit.
+   * Errors: 400 invalid path, 404 missing source, 409 target exists / folder not empty without `recursive` / the
+   * agent is working in this project, 413 too large.
+   * - `fs/create` `{ path, type: "file" | "dir", content? }`: a new empty (or `content`, up to 1 MiB) file, or a folder.
+   * - `fs/rename` `{ from, to }`: rename or move a file or folder; missing parent folders of `to` are made.
+   * - `fs/copy` `{ from, to }`: copy a file or folder (never over an existing target).
+   * - `fs/delete` `{ path, recursive? }`: delete a file, an empty folder, or with `recursive: true` a folder and all in it.
+   */
+  { method: "POST", path: "/projects/:id/fs/create" },
+  { method: "POST", path: "/projects/:id/fs/rename" },
+  { method: "POST", path: "/projects/:id/fs/copy" },
+  { method: "POST", path: "/projects/:id/fs/delete" },
   { method: "GET", path: "/projects/:id/brief" },
   { method: "PUT", path: "/projects/:id/brief" },
   /**

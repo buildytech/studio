@@ -7,10 +7,11 @@ import {
   type JSX,
 } from "solid-js"
 import {
-  api,
+  type HostClient,
   type SetupProgress,
   type WorkspaceTreeNode,
 } from "../api"
+import { useHost } from "../host/context"
 import { CodeEditor } from "../vendor-ui/codemirror/CodeEditor"
 import { MarkdownView } from "../vendor-ui/MarkdownView"
 import {
@@ -29,9 +30,24 @@ import { AppIcon } from "../app-icons"
 import { t } from "../i18n"
 import { ArchiveButton, ImportDropZone, ImportZipLink } from "./ArchiveButton"
 import { countTreeFiles } from "./tree-count"
+import { FileOpDialog } from "./FileOpDialog"
+import { TreeMenu, type TreeMenuItem } from "./TreeMenu"
+import {
+  collectPaths,
+  defaultCopyPath,
+  findNode,
+  isSameOrInside,
+  isSaveShortcut,
+  newEntryDir,
+  remapPath,
+  treeKeyAction,
+  type FileOpRequest,
+  type TreeAction,
+} from "./file-ops"
 import { WaitProgress } from "./WaitProgress"
 import { importProgressText } from "./import-progress"
 import "./editor-empty.css"
+import "./file-ops.css"
 
 export type WorkspaceEditorProps = {
   projectId: string
@@ -43,27 +59,49 @@ function isMarkdownPath(filePath: string): boolean {
   return /\.(md|mdx|mdc|markdown)$/i.test(filePath)
 }
 
+type PickedNode = { path: string; type: "file" | "dir" }
+
 function TreeNode(props: {
   node: WorkspaceTreeNode
   depth: number
   selected: string | null
+  picked: string | null
   onOpen: (path: string) => void
+  onPick: (node: PickedNode) => void
+  onMenu: (node: PickedNode, x: number, y: number) => void
+  onAction: (action: TreeAction, node: PickedNode) => void
 }): JSX.Element {
   const [open, setOpen] = createSignal(props.depth < 2)
   const isDir = () => props.node.type === "dir"
   const isSelected = () =>
     !isDir() && props.selected === props.node.path
+  const me = (): PickedNode => ({ path: props.node.path, type: props.node.type })
 
   return (
     <Box tag="li" class="ws-tree-item" classList={{ "is-dir": isDir() }}>
       <Button
         type="button"
         class="ws-tree-row"
-        classList={{ selected: isSelected() }}
+        classList={{ selected: isSelected(), picked: props.picked === props.node.path }}
         ref={(el) => cssVars(el, () => ({ "--ws-depth": String(props.depth) }))}
         onClick={() => {
+          props.onPick(me())
           if (isDir()) setOpen((v) => !v)
           else props.onOpen(props.node.path)
+        }}
+        onContextMenu={(e: MouseEvent) => {
+          e.preventDefault()
+          props.onPick(me())
+          // The ContextMenu key and Shift+F10 report no pointer: open the menu at the row.
+          const at = (e.currentTarget as HTMLElement).getBoundingClientRect()
+          const keyboard = e.clientX === 0 && e.clientY === 0
+          props.onMenu(me(), keyboard ? at.left + 24 : e.clientX, keyboard ? at.bottom : e.clientY)
+        }}
+        onKeyDown={(e: KeyboardEvent) => {
+          const action = treeKeyAction(e.key)
+          if (!action) return
+          e.preventDefault()
+          props.onAction(action, me())
         }}
       >
         <Text tag="span" class="ws-tree-glyph" aria-hidden="true">
@@ -81,7 +119,11 @@ function TreeNode(props: {
                 node={child}
                 depth={props.depth + 1}
                 selected={props.selected}
+                picked={props.picked}
                 onOpen={props.onOpen}
+                onPick={props.onPick}
+                onMenu={props.onMenu}
+                onAction={props.onAction}
               />
             )}
           </For>
@@ -96,6 +138,8 @@ function TreeNode(props: {
  * Markdown files can toggle a GFM + Mermaid preview (same pipeline as chat).
  */
 export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
+  const hostClient = useHost()
+  const host = (): HostClient => hostClient
   const [tree, setTree] = createSignal<WorkspaceTreeNode[]>([])
   const [selected, setSelected] = createSignal<string | null>(null)
   const [content, setContent] = createSignal("")
@@ -110,6 +154,10 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
   const [splitting, setSplitting] = createSignal(false)
   const [importStartedAt, setImportStartedAt] = createSignal<number | null>(null)
   const [setup, setSetup] = createSignal<SetupProgress | null>(null)
+  const [picked, setPicked] = createSignal<PickedNode | null>(null)
+  const [menu, setMenu] = createSignal<{ node: PickedNode; x: number; y: number } | null>(null)
+  const [op, setOp] = createSignal<{ req: FileOpRequest; run: (value: string) => Promise<void> } | null>(null)
+  let discardAnswer: ((leave: boolean) => void) | undefined
   let bodyEl: HTMLElement | undefined
 
   // While the import request is open the host says what it does (Rust: toolchain, crates, build); an older host says nothing.
@@ -121,7 +169,7 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
     }
     let cancelled = false
     const poll = () =>
-      api
+      host()
         .status(id)
         .then((st) => {
           if (!cancelled) setSetup(st.setup ?? null)
@@ -181,7 +229,7 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
   const loadTree = async () => {
     setError("")
     try {
-      const res = await api.listProjectFiles(props.projectId)
+      const res = await host().listProjectFiles(props.projectId)
       setTree(res.tree)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not load files")
@@ -191,6 +239,9 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
   createEffect(() => {
     const id = props.projectId
     setSelected(null)
+    setPicked(null)
+    setMenu(null)
+    setOp(null)
     setContent("")
     setDraft("")
     setDirty(false)
@@ -206,18 +257,36 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
   })
 
 
+  /** Asks before unsaved changes of the open file are dropped; resolves true when the caller may go on. */
+  const confirmDiscard = (filePath: string) =>
+    new Promise<boolean>((resolve) => {
+      discardAnswer = resolve
+      setOp({
+        req: { kind: "discard", path: filePath },
+        run: async () => {
+          setOp(null)
+          discardAnswer = undefined
+          resolve(true)
+        },
+      })
+    })
+
+  const cancelOp = () => {
+    setOp(null)
+    discardAnswer?.(false)
+    discardAnswer = undefined
+  }
+
   const openFile = async (filePath: string) => {
-    if (dirty() && selected() && selected() !== filePath) {
-      const leave = window.confirm(
-        "Discard unsaved changes to the current file?",
-      )
-      if (!leave) return
+    const current = selected()
+    if (dirty() && current && current !== filePath) {
+      if (!(await confirmDiscard(current))) return
     }
     setLoading(true)
     setError("")
     setView("edit")
     try {
-      const res = await api.readProjectFile(props.projectId, filePath)
+      const res = await host().readProjectFile(props.projectId, filePath)
       setSelected(res.path)
       setContent(res.content)
       setDraft(res.content)
@@ -231,13 +300,15 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
 
   const save = async () => {
     const filePath = selected()
-    if (!filePath || !dirty()) return
+    if (!filePath || !dirty() || saving()) return
+    const text = draft()
     setSaving(true)
     setError("")
     try {
-      await api.writeProjectFile(props.projectId, filePath, draft())
-      setContent(draft())
-      setDirty(false)
+      await host().writeProjectFile(props.projectId, filePath, text)
+      setContent(text)
+      // Typing while the save ran keeps the file dirty.
+      setDirty(draft() !== text)
       void loadTree()
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not save file")
@@ -245,6 +316,103 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
       setSaving(false)
     }
   }
+
+  // Closing or reloading the tab with unsaved changes asks first.
+  createEffect(() => {
+    if (!dirty()) return
+    const guard = (e: BeforeUnloadEvent) => {
+      e.preventDefault()
+      e.returnValue = ""
+    }
+    window.addEventListener("beforeunload", guard)
+    onCleanup(() => window.removeEventListener("beforeunload", guard))
+  })
+
+  const taken = () => collectPaths(tree())
+
+  const afterOp = async () => {
+    setError("")
+    await loadTree()
+  }
+
+  const startAction = (action: TreeAction, node: PickedNode | null) => {
+    setMenu(null)
+    const dir = newEntryDir(node)
+    switch (action) {
+      case "new-file":
+      case "new-dir": {
+        const type = action === "new-file" ? "file" : "dir"
+        setOp({
+          req: { kind: "create", type, initial: dir ? `${dir}/` : "" },
+          run: async (to) => {
+            await host().createProjectEntry(props.projectId, to, type)
+            setOp(null)
+            await afterOp()
+            setPicked({ path: to, type })
+            if (type === "file" && !dirty()) await openFile(to)
+          },
+        })
+        return
+      }
+      case "rename": {
+        if (!node) return
+        setOp({
+          req: { kind: "rename", path: node.path, isDir: node.type === "dir" },
+          run: async (to) => {
+            await host().renameProjectEntry(props.projectId, node.path, to)
+            setOp(null)
+            const open = selected()
+            if (open) setSelected(remapPath(open, node.path, to))
+            setPicked({ path: to, type: node.type })
+            await afterOp()
+          },
+        })
+        return
+      }
+      case "copy": {
+        if (!node) return
+        setOp({
+          req: { kind: "copy", path: node.path, isDir: node.type === "dir", initial: defaultCopyPath(node.path, taken()) },
+          run: async (to) => {
+            await host().copyProjectEntry(props.projectId, node.path, to)
+            setOp(null)
+            setPicked({ path: to, type: node.type })
+            await afterOp()
+          },
+        })
+        return
+      }
+      case "delete": {
+        if (!node) return
+        const open = selected()
+        const inside = Boolean(open && isSameOrInside(open, node.path))
+        setOp({
+          req: { kind: "delete", path: node.path, isDir: node.type === "dir", unsavedInside: inside && dirty() },
+          run: async () => {
+            await host().deleteProjectEntry(props.projectId, node.path, node.type === "dir")
+            setOp(null)
+            if (inside) {
+              setSelected(null)
+              setContent("")
+              setDraft("")
+              setDirty(false)
+            }
+            setPicked(null)
+            await afterOp()
+          },
+        })
+        return
+      }
+    }
+  }
+
+  const menuItems = (): TreeMenuItem[] => [
+    { action: "new-file", label: t("editor.newFile"), icon: "file-plus" },
+    { action: "new-dir", label: t("editor.newFolder"), icon: "folder-plus" },
+    { action: "rename", label: t("editor.rename"), icon: "pencil" },
+    { action: "copy", label: t("editor.copy"), icon: "copy" },
+    { action: "delete", label: t("common.delete"), icon: "trash", danger: true },
+  ]
 
   const onDraftInput = (value: string) => {
     setDraft(value)
@@ -257,7 +425,15 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
   }
 
   return (
-    <Box class="workspace-editor">
+    <Box
+      class="workspace-editor"
+      onKeyDown={(e: KeyboardEvent) => {
+        // Ctrl+S or Cmd+S anywhere in the editor saves (CodeMirror handles it while it has focus), never the browser's page save.
+        if (!isSaveShortcut(e)) return
+        e.preventDefault()
+        if (!(e.target as HTMLElement | null)?.closest(".cm-editor")) void save()
+      }}
+    >
       <Show when={error()}>
         <Box class="ws-editor-banner">{error()}</Box>
       </Show>
@@ -274,6 +450,57 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
         }}
       >
         <Box tag="aside" class="ws-tree-pane" aria-label={t("editor.workspaceFiles")} aria-hidden={!treeOpen()}>
+          <Box class="ws-tree-tools" role="toolbar" aria-label={t("editor.fileToolbar")}>
+            <Button
+              type="button"
+              class="ws-tool"
+              title={t("editor.newFile")}
+              aria-label={t("editor.newFile")}
+              onClick={() => startAction("new-file", picked())}
+            >
+              <AppIcon name="file-plus" size={15} />
+            </Button>
+            <Button
+              type="button"
+              class="ws-tool"
+              title={t("editor.newFolder")}
+              aria-label={t("editor.newFolder")}
+              onClick={() => startAction("new-dir", picked())}
+            >
+              <AppIcon name="folder-plus" size={15} />
+            </Button>
+            <Text tag="span" class="ws-tool-gap" aria-hidden="true" />
+            <Button
+              type="button"
+              class="ws-tool"
+              title={t("editor.rename")}
+              aria-label={t("editor.rename")}
+              disabled={!picked()}
+              onClick={() => startAction("rename", picked())}
+            >
+              <AppIcon name="pencil" size={15} />
+            </Button>
+            <Button
+              type="button"
+              class="ws-tool"
+              title={t("editor.copy")}
+              aria-label={t("editor.copy")}
+              disabled={!picked()}
+              onClick={() => startAction("copy", picked())}
+            >
+              <AppIcon name="copy" size={15} />
+            </Button>
+            <Button
+              type="button"
+              class="ws-tool"
+              title={t("common.delete")}
+              aria-label={t("common.delete")}
+              disabled={!picked()}
+              onClick={() => startAction("delete", picked())}
+            >
+              <AppIcon name="trash" size={15} />
+            </Button>
+          </Box>
           <Show
             when={tree().length > 0}
             fallback={
@@ -290,7 +517,11 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
                     node={node}
                     depth={0}
                     selected={selected()}
+                    picked={picked()?.path ?? null}
                     onOpen={(p) => void openFile(p)}
+                    onPick={setPicked}
+                    onMenu={(n, x, y) => setMenu({ node: n, x, y })}
+                    onAction={(a, n) => startAction(a, n)}
                   />
                 )}
               </For>
@@ -418,6 +649,7 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
                       type="button"
                       class="btn primary compact"
                       disabled={!dirty() || saving() || loading()}
+                      title={t("editor.saveTitle")}
                       onClick={() => void save()}
                     >
                       {saving() ? t("common.saving") : t("common.save")}
@@ -443,6 +675,20 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
           </Show>
         </Box>
       </Box>
+      <Show when={menu()}>
+        {(m) => (
+          <TreeMenu
+            x={m().x}
+            y={m().y}
+            items={menuItems()}
+            onPick={(action) => startAction(action, m().node)}
+            onClose={() => setMenu(null)}
+          />
+        )}
+      </Show>
+      <Show when={op()}>
+        {(o) => <FileOpDialog request={o().req} taken={taken()} onSubmit={o().run} onCancel={cancelOp} />}
+      </Show>
     </Box>
   )
 }

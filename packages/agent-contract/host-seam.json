@@ -90,6 +90,22 @@
       "path": "/projects/:id/file"
     },
     {
+      "method": "POST",
+      "path": "/projects/:id/fs/create"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/fs/rename"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/fs/copy"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/fs/delete"
+    },
+    {
       "method": "GET",
       "path": "/projects/:id/brief"
     },
