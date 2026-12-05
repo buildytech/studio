@@ -95,7 +95,7 @@ export type AgentTranscriptMessage = {
   feedback?: "up" | "down"
 }
 
-/** Where a PublicOrigin app's cargo-dev loop is (GET /projects/:id/status `build`). */
+/** The build the host tracks per project (GET /projects/:id/status `build`; vibechat-desktop ADR 0009). Every field after `log` is absent on a host before 0.2.22. */
 export type PreviewBuild = {
   state: "building" | "ready" | "failed" | string
   step?: string
@@ -103,6 +103,20 @@ export type PreviewBuild = {
   compiled?: number
   /** The end of the build log after a failure (secrets masked by the host). */
   log?: string
+  /** The last build: idle (nothing built yet), building, ready or failed. */
+  phase?: "idle" | "building" | "ready" | "failed" | string
+  buildId?: number
+  /** The git commit (12 hex) the last build started from. */
+  sourceRevision?: string
+  /** False while a change on disk is not in the last build yet. */
+  upToDate?: boolean
+  /** RFC 3339, UTC. */
+  buildStartedAt?: string
+  buildFinishedAt?: string
+  /** The trimmed compiler error of a failed build (secrets masked). */
+  error?: string
+  /** The build the running site came from (a failed rebuild leaves it running). */
+  lastGood?: { buildId: number; finishedAt?: string }
 }
 
 /** What a ZIP import is doing while its request is open (GET /projects/:id/status `setup`). */

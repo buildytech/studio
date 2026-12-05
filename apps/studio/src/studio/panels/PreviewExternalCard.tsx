@@ -6,6 +6,7 @@ import type { PreviewBuild } from "../../host/types"
 import { Box, Button, Text } from "../../primitives"
 import { buildStepLabel, type ExternalCardState } from "../../preview-card"
 import "../../editor/wait-progress.css"
+import { PreviewBuildStrip } from "./PreviewBuildStrip"
 import "./preview-card.css"
 
 export type PreviewExternalCardProps = {
@@ -65,6 +66,7 @@ export function PreviewExternalCard(props: PreviewExternalCardProps): JSX.Elemen
           <Text tag="span" class="preview-card-step">{step()}</Text>
         </Show>
       </Box>
+      <PreviewBuildStrip build={props.build} />
       <Show when={log()}>
         <Text tag="p" class="preview-card-note">{tprev("card.logTitle")}</Text>
         <Text tag="pre" class="preview-card-log">{log()}</Text>

@@ -21,6 +21,14 @@
     "import.toolchain": "Installing the Rust toolchain (first start only)",
     "import.fetch": "Downloading crates",
     "import.buildStart": "Compiling the project",
-    "import.build": "Compiling the project: {count} crates so far"
+    "import.build": "Compiling the project: {count} crates so far",
+    "build.idle": "Waiting for the first build.",
+    "build.building": "Build #{id} is running.",
+    "build.ready": "Build #{id} is ready.",
+    "build.failed": "Build #{id} failed.",
+    "build.revision": "revision {rev}",
+    "build.at": "finished {time}",
+    "build.pending": "Newer changes are not built yet.",
+    "build.keptOld": "The site still runs build #{id}."
   }
 }

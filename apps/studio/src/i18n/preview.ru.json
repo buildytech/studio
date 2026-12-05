@@ -21,6 +21,14 @@
     "import.toolchain": "Устанавливаем инструменты Rust (только при первом запуске)",
     "import.fetch": "Скачиваем крейты",
     "import.buildStart": "Компилируем проект",
-    "import.build": "Компилируем проект: крейтов уже — {count}"
+    "import.build": "Компилируем проект: крейтов уже — {count}",
+    "build.idle": "Ожидаем первую сборку.",
+    "build.building": "Идёт сборка №{id}.",
+    "build.ready": "Сборка №{id} готова.",
+    "build.failed": "Сборка №{id} не удалась.",
+    "build.revision": "ревизия {rev}",
+    "build.at": "завершена {time}",
+    "build.pending": "Новые правки ещё не собраны.",
+    "build.keptOld": "Сайт пока работает на сборке №{id}."
   }
 }

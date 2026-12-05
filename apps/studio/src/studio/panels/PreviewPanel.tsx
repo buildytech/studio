@@ -19,6 +19,7 @@ import type { StudioPanelProps } from "./types"
 import { Box, Button, Input, Text } from "../../primitives"
 import { AppIcon } from "../../app-icons"
 import { PreviewFrame } from "../../vendor-ui/PreviewFrame"
+import { PreviewBuildStrip } from "./PreviewBuildStrip"
 import { t } from "../../i18n"
 
 /** One preview window per project, shared by every panel instance (a reload of the panel keeps the handle). */
@@ -453,6 +454,7 @@ export default function PreviewPanel(props: StudioPanelProps): JSX.Element {
             </Show>
           </Box>
         </Show>
+          <PreviewBuildStrip build={info()?.build} quiet />
         </Show>
       </Box>
     </Box>
