@@ -2,7 +2,10 @@
  * Data shapes the host seam returns (docs/adr/0002). Contract types (events, capabilities, models) come from
  * @buildy/agent-contract; these are the JSON bodies of the seam routes.
  */
-import type { PromptOutcome as ContractPromptOutcome } from "@buildy/agent-contract"
+import type {
+  PromptOutcome as ContractPromptOutcome,
+  QueuedFollowUp,
+} from "@buildy/agent-contract"
 
 export type User = { id: string; email: string; displayName: string }
 
@@ -75,6 +78,9 @@ export type PromptOutcome = Omit<ContractPromptOutcome, "status"> & {
   runId?: string
 }
 
+/** `GET .../queue`: the follow-ups waiting in a chat; `held` = they will not be sent by themselves. */
+export type FollowUpQueue = { items: QueuedFollowUp[]; held: boolean }
+
 export type RunFeedbackInput = {
   rating: "up" | "down"
   tags?: string[]
@@ -93,6 +99,8 @@ export type AgentTranscriptMessage = {
   createdAt: string
   /** Set when this user already rated the run — latch UI after reload. */
   feedback?: "up" | "down"
+  /** The message waited in the follow-up queue while the agent worked (vibechat-desktop ADR 0010). */
+  followUp?: boolean
 }
 
 /** The build the host tracks per project (GET /projects/:id/status `build`; vibechat-desktop ADR 0009). Every field after `log` is absent on a host before 0.2.22. */

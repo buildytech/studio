@@ -17,6 +17,8 @@ export type CachedChatMessage = {
   attachmentName?: string
   /** agent_runs id for 👍/👎 feedback (E1). */
   runId?: string
+  /** The message waited in the follow-up queue while the agent worked (ADR 0010 of vibechat-desktop). */
+  followUp?: boolean
   /** Latched rating (server SoT via transcript hydrate; cache mirrors it). */
   feedback?: "up" | "down"
   /** thinking duration / tool run state for compact live-trace rows. */

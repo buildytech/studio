@@ -60,6 +60,20 @@ const todosField = {
   todos: z.array(AgentTodoItemSchema).max(200).optional(),
 }
 
+/** A message waiting in a chat's follow-up queue (`GET .../queue`, `queue.changed`). */
+export const QueuedFollowUpSchema = z.object({
+  id: z.string().min(1),
+  text: z.string(),
+  createdAt: z.string().optional(),
+  /** Model the message will run with (the queue routes only). */
+  modelId: z.string().optional(),
+  updatedAt: z.string().optional(),
+})
+export type QueuedFollowUp = z.infer<typeof QueuedFollowUpSchema>
+
+/** At most this many follow-ups wait in one chat. */
+export const FOLLOW_UPS_MAX = 10
+
 export const AgentEventSchema = z.discriminatedUnion("type", [
   z.object({
     type: z.literal("message.delta"),
@@ -129,6 +143,41 @@ export const AgentEventSchema = z.discriminatedUnion("type", [
     type: z.literal("session.status"),
     sessionId: z.string().min(1),
     status: SessionStatusSchema,
+    ...runIdField,
+  }),
+  /**
+   * The chat's follow-up queue after a change (vibechat-desktop ADR 0010): `items` still wait, `held` = they will not be sent by
+   * themselves, `delivered` = the message that just left the queue as the next turn (`runId` is that turn's run).
+   */
+  z.object({
+    type: z.literal("queue.changed"),
+    sessionId: z.string().min(1),
+    items: z.array(QueuedFollowUpSchema),
+    held: z.boolean().default(false),
+    delivered: QueuedFollowUpSchema.optional(),
+    ...runIdField,
+  }),
+  /** PromptOutcome of a turn delivered from the queue (no HTTP answer carries it). */
+  z.object({
+    type: z.literal("run.outcome"),
+    sessionId: z.string().min(1),
+    status: z.enum(["idle", "error"]),
+    text: z.string().default(""),
+    error: z.string().optional(),
+    toolCalls: z.number().int().nonnegative().optional(),
+    filesChanged: z.number().int().nonnegative().optional(),
+    /** Another queued message follows in the same chat: the chat stays busy. */
+    continues: z.boolean().optional(),
+    usage: z
+      .object({
+        tokensIn: z.number().int().nonnegative(),
+        tokensOut: z.number().int().nonnegative(),
+        cacheReadTokens: z.number().int().nonnegative().optional(),
+        cacheWriteTokens: z.number().int().nonnegative().optional(),
+        reasoningTokens: z.number().int().nonnegative().optional(),
+        totalTokens: z.number().int().nonnegative().optional(),
+      })
+      .optional(),
     ...runIdField,
   }),
   z.object({
@@ -228,6 +277,11 @@ export const AgentCapabilitiesSchema = z.object({
    * spawn (e.g. Cursor AgentOptions.agents). UI must not branch on runtime name.
    */
   subagents: z.boolean().optional(),
+  /**
+   * When true, the host queues messages sent while the agent works and sends them as the next turn (vibechat-desktop ADR 0010);
+   * the composer then stays usable during a run. Absent on older hosts.
+   */
+  followUps: z.boolean().optional(),
   models: z.array(AgentModelSchema),
   ui: AgentChatUiSchema.optional(),
 })
@@ -298,6 +352,8 @@ export type SessionRef = z.infer<typeof SessionRefSchema>
  */
 export type PromptOutcome = {
   status: "idle" | "error"
+  /** Another queued follow-up runs next in the same chat: the chat stays busy (vibechat-desktop ADR 0010). */
+  continues?: boolean
   /** Aggregated assistant text for the run (SSE may have streamed the same). */
   text: string
   error?: string

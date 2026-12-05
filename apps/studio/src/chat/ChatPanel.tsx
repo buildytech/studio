@@ -36,6 +36,17 @@ import {
 import { ChatBanner } from "./ChatBanner"
 import { ChatComposer } from "./ChatComposer"
 import { ChatMessageList } from "./ChatMessageList"
+import { ChatQueue } from "./ChatQueue"
+import {
+  EMPTY_QUEUE,
+  composerMode,
+  deliveredMessage,
+  queueFromEvent,
+  replaceItem,
+  withItem,
+  withoutItem,
+  type QueueState,
+} from "./follow-ups"
 import { ChatTabs } from "./ChatTabs"
 import { ChatTodosPanel } from "./ChatTodosPanel"
 import { ChatToolbar, type AgentUiStatus } from "./ChatToolbar"
@@ -126,6 +137,10 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
     {},
   )
   const [messages, setMessages] = createSignal<ChatMessage[]>([])
+  /** Follow-ups waiting on the host while the agent works (ADR 0010 of vibechat-desktop). */
+  const [queue, setQueue] = createSignal<QueueState>(EMPTY_QUEUE)
+  /** Queued messages the host already turned into turns: a late POST answer must not list them again. */
+  const deliveredIds = new Set<string>()
   const [tabTitles, setTabTitles] = createSignal<Record<string, string>>({})
 
   const draft = () => {
@@ -214,10 +229,13 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
 
   const stampRunId = (runId: string) => {
     setMessages((prev) => {
+      if (prev.some((m) => m.role === "assistant" && m.runId === runId)) return prev
+      // The answer of this run is the assistant row after the user's message, never one of an earlier run.
       for (let i = prev.length - 1; i >= 0; i -= 1) {
         const m = prev[i]!
+        if (m.role === "user") break
         if (m.role === "assistant") {
-          if (m.runId === runId) return prev
+          if (m.runId) break
           const next = prev.slice()
           next[i] = { ...m, runId }
           return next
@@ -238,6 +256,8 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
 
   const applyPromptOutcome = (outcome: {
     status: "idle" | "error" | "running"
+    /** Another queued follow-up runs next in this chat: the chat stays busy. */
+    continues?: boolean
     text: string
     error?: string
     usage?: {
@@ -259,18 +279,27 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
     if (outcome.status === "running") return
     if (outcome.text) {
       setMessages((prev) => {
-        const last = prev[prev.length - 1]
+        // The row of this run (a follow-up's events may already have added newer rows), else the last one.
+        let at = prev.length - 1
+        if (outcome.runId) {
+          const own = prev.findIndex(
+            (m) => m.role === "assistant" && m.runId === outcome.runId,
+          )
+          if (own >= 0) at = own
+        }
+        const last = prev[at]
         if (last?.role === "assistant") {
           const text =
             last.text.length >= outcome.text.length ? last.text : outcome.text
           return [
-            ...prev.slice(0, -1),
+            ...prev.slice(0, at),
             {
               ...last,
               text,
               streaming: false,
               runId: outcome.runId ?? last.runId,
             },
+            ...prev.slice(at + 1),
           ]
         }
         return [
@@ -288,7 +317,9 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
     } else {
       finishAssistant()
     }
-    setAgentStatus(outcome.status === "error" ? "error" : "idle")
+    if (!outcome.continues) {
+      setAgentStatus(outcome.status === "error" ? "error" : "idle")
+    }
     if (outcome.usage || outcome.costEstimate !== undefined) {
       setLastUsage((prev) => ({
         tokensIn: outcome.usage?.tokensIn ?? prev?.tokensIn ?? 0,
@@ -321,7 +352,7 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
       }))
     }
     if (outcome.error) showError(outcome.error)
-    else if (outcome.status === "idle") setTools([])
+    else if (outcome.status === "idle" && !outcome.continues) setTools([])
   }
 
   const persistCurrent = () => {
@@ -358,6 +389,7 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
           text: m.content,
           streaming: false,
           ...(m.runId ? { runId: m.runId } : {}),
+          ...(m.followUp ? { followUp: true } : {}),
           ...(m.feedback === "up" || m.feedback === "down"
             ? { feedback: m.feedback }
             : {}),
@@ -523,6 +555,31 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
       case "evidence.used":
         setLastEvidenceFiles(event.files)
         break
+      case "queue.changed": {
+        setQueue(queueFromEvent(event))
+        const delivered = deliveredMessage(event)
+        if (delivered) {
+          deliveredIds.add(delivered.id.slice("fu-".length))
+          finishAssistant()
+          setMessages((prev) =>
+            prev.some((m) => m.id === delivered.id) ? prev : [...prev, delivered],
+          )
+          persistCurrent()
+          scrollToBottom()
+        }
+        break
+      }
+      case "run.outcome":
+        // A turn delivered from the queue has no HTTP answer: its outcome comes on the stream.
+        applyPromptOutcome({
+          status: event.status,
+          text: event.text,
+          ...(event.error ? { error: event.error } : {}),
+          ...(event.usage ? { usage: event.usage } : {}),
+          ...(event.continues ? { continues: true } : {}),
+          ...(event.runId ? { runId: event.runId } : {}),
+        })
+        break
       case "session.status":
         if (event.status === "running" || event.status === "queued") {
           setAgentStatus("running")
@@ -676,6 +733,8 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
     setAgentStatus(
       next.status === "running" || next.status === "queued" ? "running" : "idle",
     )
+    setQueue(EMPTY_QUEUE)
+    deliveredIds.clear()
     setTools([])
     setLastUsage(null)
     loadTodosForSession(next.id)
@@ -700,6 +759,8 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
     setTodosHidden(false)
     setTodosCollapsed(false)
     setAgentStatus("idle")
+    setQueue(EMPTY_QUEUE)
+    deliveredIds.clear()
     setDraftBySession({})
     setTabTitles({})
     eventsAbort?.abort()
@@ -789,6 +850,8 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
       setMessages([])
       setDraftBySession((prev) => ({ ...prev, [next.id]: "" }))
       setAgentStatus("idle")
+      setQueue(EMPTY_QUEUE)
+      deliveredIds.clear()
       setTools([])
       setLastUsage(null)
       void connectEvents(props.projectId, next.id)
@@ -822,6 +885,8 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
       const cached = loadChat(props.userId, props.projectId, fallback.id)
       setMessages(cached.messages)
       setAgentStatus("idle")
+      setQueue(EMPTY_QUEUE)
+      deliveredIds.clear()
       setTools([])
       setLastUsage(null)
       void connectEvents(props.projectId, fallback.id)
@@ -834,12 +899,103 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
   }
 
   let sendInFlight = false
+  const paramsFor = (model: string) =>
+    model === GROK_ID
+      ? grokModelParams(grok())
+      : model === OPUS_ID
+        ? opusModelParams(opus())
+        : undefined
+
+  /** What Enter does now: send, queue a follow-up while the agent works, or nothing (older host). */
+  const mode = () =>
+    composerMode({
+      running: agentStatus() === "running",
+      followUps: capabilities()?.followUps === true,
+      hasAttachment: Boolean(pendingAttachment()),
+      queued: queue().items.length,
+    })
+
+  /** The agent works: the message waits on the host and goes out as the next turn when the run ends. */
+  const queueSend = async (text: string, sid: string, model: string) => {
+    sendInFlight = true
+    clearBanner()
+    setDraft("")
+    try {
+      const params = paramsFor(model)
+      const { item } = await api.queueFollowUp(props.projectId, sid, {
+        text,
+        modelId: model,
+        ...(params?.length ? { modelParams: params } : {}),
+        clientMsgId: nextMessageId("q"),
+      })
+      if (session()?.id === sid && !deliveredIds.has(item.id)) {
+        setQueue((q) => withItem(q, item))
+      }
+    } catch (cause) {
+      // Nothing was queued: the text goes back into the composer.
+      if (session()?.id === sid) setDraft(text)
+      showError(cause)
+    } finally {
+      sendInFlight = false
+    }
+  }
+
+  const refreshQueue = async () => {
+    const sid = session()?.id
+    if (!sid || capabilities()?.followUps !== true) return
+    try {
+      const fresh = await api.agentQueue(props.projectId, sid)
+      if (session()?.id === sid) setQueue(fresh)
+    } catch {
+      /* the stream reports the queue again */
+    }
+  }
+  const editQueued = async (id: string, text: string) => {
+    const sid = session()?.id
+    if (!sid) return
+    try {
+      const { item } = await api.editFollowUp(props.projectId, sid, id, text)
+      setQueue((q) => replaceItem(q, item))
+    } catch (cause) {
+      showError(cause)
+      await refreshQueue()
+    }
+  }
+  const removeQueued = async (id: string) => {
+    const sid = session()?.id
+    if (!sid) return
+    try {
+      await api.removeFollowUp(props.projectId, sid, id)
+      setQueue((q) => withoutItem(q, id))
+    } catch (cause) {
+      showError(cause)
+      await refreshQueue()
+    }
+  }
+  const sendQueuedNow = async (id: string) => {
+    const sid = session()?.id
+    if (!sid) return
+    clearBanner()
+    try {
+      await api.sendFollowUpNow(props.projectId, sid, id)
+    } catch (cause) {
+      showError(cause)
+      await refreshQueue()
+    }
+  }
+
   const send = async () => {
     const text = draft().trim()
     const sid = session()?.id
     const model = modelId()
     const shot = pendingAttachment()
-    if (!text || !sid || !model || agentStatus() === "running" || sendInFlight) {
+    if (!text || !sid || !model || sendInFlight) {
+      return
+    }
+    const how = mode()
+    if (how === "blocked") return
+    if (how === "queue") {
+      await queueSend(text, sid, model)
       return
     }
     sendInFlight = true
@@ -875,12 +1031,7 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
         eventsReady,
         new Promise<void>((r) => setTimeout(r, 2000)),
       ])
-      const params =
-        model === GROK_ID
-          ? grokModelParams(grok())
-          : model === OPUS_ID
-            ? opusModelParams(opus())
-            : undefined
+      const params = paramsFor(model)
       const outcome = await api.promptAgent(
         props.projectId,
         sid,
@@ -1295,10 +1446,26 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
         onFeedback={onFeedback}
       />
 
+      <Show when={queue().items.length > 0}>
+        <ChatQueue
+          items={queue().items}
+          held={queue().held}
+          onEdit={editQueued}
+          onRemove={removeQueued}
+          onSendNow={sendQueuedNow}
+        />
+      </Show>
+
       <ChatComposer
         draft={draft()}
         disabled={bootstrapping() || !session()}
         running={agentStatus() === "running"}
+        queueing={mode() === "queue"}
+        attachmentBlocksQueue={
+          agentStatus() === "running"
+          && capabilities()?.followUps === true
+          && Boolean(pendingAttachment())
+        }
         attachment={(() => {
           const shot = pendingAttachment()
           return shot
@@ -1311,7 +1478,7 @@ export function ChatPanel(props: ChatPanelProps): JSX.Element {
           && Boolean(session())
           && Boolean(draft().trim())
           && Boolean(modelId())
-          && agentStatus() !== "running"
+          && mode() !== "blocked"
         }
         onDraftChange={setDraft}
         onSend={() => void send()}

@@ -197,3 +197,18 @@ describe("desktop host seam (docs/adr/0002)", () => {
     expect(remote).toEqual(["POST /host/update", "GET /host/update/status"])
   })
 })
+
+describe("follow-up queue routes (vibechat-desktop ADR 0010)", () => {
+  test("the five queue routes are in the seam, additive", () => {
+    const keys = HOST_SEAM_ROUTES.map((r) => `${r.method} ${r.path}`)
+    for (const k of [
+      "GET /projects/:id/agent/sessions/:sid/queue",
+      "POST /projects/:id/agent/sessions/:sid/queue",
+      "PUT /projects/:id/agent/sessions/:sid/queue/:qid",
+      "DELETE /projects/:id/agent/sessions/:sid/queue/:qid",
+      "POST /projects/:id/agent/sessions/:sid/queue/:qid/send",
+    ]) {
+      expect(keys).toContain(k)
+    }
+  })
+})

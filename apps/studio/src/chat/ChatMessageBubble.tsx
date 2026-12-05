@@ -81,6 +81,9 @@ export function ChatMessageBubble(props: ChatMessageBubbleProps): JSX.Element {
             <Show when={msg().streaming}>
               <Text tag="span" class="chat-streaming-label">{t("chat.streaming")}</Text>
             </Show>
+            <Show when={msg().followUp}>
+              <Text tag="span" class="chat-followup-badge">{t("chat.queueDelivered")}</Text>
+            </Show>
             <Show when={msg().attachmentName}>
               <Text tag="span" class="chat-attach-badge" title={msg().attachmentName}>
                 <AppIcon name="paperclip" size={12} /> {msg().attachmentName}

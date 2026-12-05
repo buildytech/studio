@@ -88,6 +88,11 @@ async function exercise(h: HostClient): Promise<void> {
   await h.openAgentEvents("p1", "s1")
   await h.exportAgentSession("p1", "s1")
   await h.abortAgent("p1", "s1")
+  await h.agentQueue("p1", "s1")
+  await h.queueFollowUp("p1", "s1", { text: "also the footer", modelId: "auto" })
+  await h.editFollowUp("p1", "s1", "q1", "also the header")
+  await h.removeFollowUp("p1", "s1", "q1")
+  await h.sendFollowUpNow("p1", "s1", "q1")
   await h.importAgentSession("p1", {})
   await h.runFeedback("p1", "r1", { rating: "up" })
 }

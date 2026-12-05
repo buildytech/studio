@@ -14,6 +14,10 @@ export type ChatComposerProps = {
   draft: string
   disabled?: boolean
   running?: boolean
+  /** The agent works and the host takes follow-ups: Enter queues the message (ADR 0010 of vibechat-desktop). */
+  queueing?: boolean
+  /** A screenshot is attached while the agent works: it cannot be queued, the hint says so. */
+  attachmentBlocksQueue?: boolean
   canSend?: boolean
   attachment?: ComposerAttachment | null
   onDraftChange: (value: string) => void
@@ -54,7 +58,7 @@ export function ChatComposer(props: ChatComposerProps): JSX.Element {
                 type="button"
                 class="chat-attach-clear"
                 aria-label={t("chat.removeScreenshot")}
-                disabled={props.disabled || props.running}
+                disabled={props.disabled}
                 onClick={() => props.onClearAttachment?.()}
               >
                 <AppIcon name="x" size={12} />
@@ -71,7 +75,9 @@ export function ChatComposer(props: ChatComposerProps): JSX.Element {
         placeholder={
           props.attachment
             ? t("chat.describeWhatToDo")
-            : t("chat.messageTheAgent")
+            : props.queueing
+              ? t("chat.queueMessageAgent")
+              : t("chat.messageTheAgent")
         }
         onInput={(e: InputEvent & { currentTarget: HTMLTextAreaElement }) =>
           props.onDraftChange(e.currentTarget.value)
@@ -80,9 +86,13 @@ export function ChatComposer(props: ChatComposerProps): JSX.Element {
       />
       <Group class="chat-composer-bar items-center justify-between gap-2">
         <Text class="chat-composer-hint">
-          {props.attachment
-            ? t("chat.screenshotReadyEnterSend")
-            : t("chat.enterSendShiftEnter")}
+          {props.attachmentBlocksQueue
+            ? t("chat.queueNoScreenshot")
+            : props.queueing
+              ? t("chat.queueEnterHint")
+              : props.attachment
+                ? t("chat.screenshotReadyEnterSend")
+                : t("chat.enterSendShiftEnter")}
         </Text>
         <Group class="gap-2">
           <Show when={props.running}>
@@ -102,7 +112,11 @@ export function ChatComposer(props: ChatComposerProps): JSX.Element {
             disabled={!props.canSend}
             onClick={() => props.onSend()}
           >
-            {props.running ? t("chat.working") : t("chat.send")}
+            {props.queueing
+              ? t("chat.queue")
+              : props.running
+                ? t("chat.working")
+                : t("chat.send")}
           </Button>
         </Group>
       </Group>

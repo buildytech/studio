@@ -184,6 +184,26 @@
     },
     {
       "method": "GET",
+      "path": "/projects/:id/agent/sessions/:sid/queue"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/agent/sessions/:sid/queue"
+    },
+    {
+      "method": "PUT",
+      "path": "/projects/:id/agent/sessions/:sid/queue/:qid"
+    },
+    {
+      "method": "DELETE",
+      "path": "/projects/:id/agent/sessions/:sid/queue/:qid"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/agent/sessions/:sid/queue/:qid/send"
+    },
+    {
+      "method": "GET",
       "path": "/host/diagnostics/logs"
     },
     {

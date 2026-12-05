@@ -190,6 +190,27 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   { method: "POST", path: "/projects/:id/agent/import" },
   { method: "POST", path: "/projects/:id/agent/runs/:rid/feedback" },
   /**
+   * Follow-up messages (vibechat-desktop ADR 0010; announced by `followUps: true` in `GET .../agent/capabilities`). A message written
+   * while the chat's agent is working is queued on the host and sent as the next turn of the same chat the moment the
+   * run ends cleanly, so nothing has to be cancelled. Text only; at most 10 wait per chat.
+   * - `GET .../queue` → `{ items: QueuedFollowUp[], held }` (oldest first).
+   * - `POST .../queue` `{ text, modelId, modelParams?, clientMsgId? }` → 201 `{ item }`; 409 when the agent is not
+   *   working (send a normal prompt) or the queue is full; same limits and model check as a prompt.
+   * - `PUT .../queue/:qid` `{ text }` → `{ item }`; `DELETE .../queue/:qid` → 204. Both 409 once the message was
+   *   delivered or removed.
+   * - `POST .../queue/:qid/send` → 202 `{ ok }`: send this message now. In an idle chat (the run was stopped or failed,
+   *   the queue is `held`) it starts the run; during a run it stops that run and sends this message right after.
+   * A run that was stopped or failed does not send the queue by itself: the messages stay (`held`) until sent or removed.
+   * Events: `queue.changed` (the queue; `delivered` = the message that just became a turn) and `run.outcome` (the
+   * PromptOutcome of a delivered turn, which has no HTTP answer). The prompt answer carries `continues: true` when a
+   * queued message follows in the same chat.
+   */
+  { method: "GET", path: "/projects/:id/agent/sessions/:sid/queue" },
+  { method: "POST", path: "/projects/:id/agent/sessions/:sid/queue" },
+  { method: "PUT", path: "/projects/:id/agent/sessions/:sid/queue/:qid" },
+  { method: "DELETE", path: "/projects/:id/agent/sessions/:sid/queue/:qid" },
+  { method: "POST", path: "/projects/:id/agent/sessions/:sid/queue/:qid/send" },
+  /**
    * Server diagnostics without SSH (Settings > Server): the tail of the server's log (`HostDiagnostics`, `?lines=`
    * up to 2000), the `vibechat-server doctor` output (`HostDiagnostics`), and a report bundle (`application/zip`,
    * attachment: version, system, doctor, log tail; secrets redacted). A host without them answers 501 `{ error }`.

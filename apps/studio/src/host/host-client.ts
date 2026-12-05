@@ -13,6 +13,7 @@ import {
   type DesktopProvisionInput,
   type HostCapabilities,
   type HostDiagnostics,
+  type QueuedFollowUp,
   type ProjectArchiveCheck,
 } from "@buildy/agent-contract"
 import { ApiError } from "../chat/banner"
@@ -21,6 +22,7 @@ import type {
   AgentSession,
   AgentTranscriptMessage,
   CursorAccount,
+  FollowUpQueue,
   PreviewDataInfo,
   PreviewDataResult,
   PreviewStatusInfo,
@@ -407,6 +409,50 @@ export class HttpHostClient {
       `/projects/${projectId}/agent/runs/${runId}/feedback`,
       { method: "POST", body: JSON.stringify(input) },
     )
+  /**
+   * Follow-ups: messages written while the agent works, sent as the next turn when the run ends cleanly
+   * (vibechat-desktop ADR 0010). Only when `agentCapabilities().followUps` is true.
+   */
+  readonly agentQueue = (projectId: string, sessionId: string) =>
+    this.request<FollowUpQueue>(this.queuePath(projectId, sessionId))
+  readonly queueFollowUp = (
+    projectId: string,
+    sessionId: string,
+    input: {
+      text: string
+      modelId: string
+      modelParams?: Array<{ id: string; value: string }>
+      clientMsgId?: string
+    },
+  ) =>
+    this.request<{ item: QueuedFollowUp }>(this.queuePath(projectId, sessionId), {
+      method: "POST",
+      body: JSON.stringify(input),
+    })
+  readonly editFollowUp = (
+    projectId: string,
+    sessionId: string,
+    id: string,
+    text: string,
+  ) =>
+    this.request<{ item: QueuedFollowUp }>(
+      `${this.queuePath(projectId, sessionId)}/${encodeURIComponent(id)}`,
+      { method: "PUT", body: JSON.stringify({ text }) },
+    )
+  readonly removeFollowUp = (projectId: string, sessionId: string, id: string) =>
+    this.request<void>(
+      `${this.queuePath(projectId, sessionId)}/${encodeURIComponent(id)}`,
+      { method: "DELETE" },
+    )
+  /** Send a queued message now: starts the run in an idle chat, or stops the current run and sends it right after. */
+  readonly sendFollowUpNow = (projectId: string, sessionId: string, id: string) =>
+    this.request<{ ok: boolean }>(
+      `${this.queuePath(projectId, sessionId)}/${encodeURIComponent(id)}/send`,
+      { method: "POST" },
+    )
+  private queuePath(projectId: string, sessionId: string) {
+    return `/projects/${encodeURIComponent(projectId)}/agent/sessions/${encodeURIComponent(sessionId)}/queue`
+  }
   readonly abortAgent = (projectId: string, sessionId: string) =>
     this.request<void>(`/projects/${projectId}/agent/sessions/${sessionId}/abort`, {
       method: "POST",
