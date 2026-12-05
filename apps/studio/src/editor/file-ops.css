@@ -75,6 +75,13 @@
   background: var(--panel-muted);
   outline: none;
 }
+.ws-menu-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.ws-menu-item:disabled:hover {
+  background: transparent;
+}
 .ws-menu-item.danger {
   color: var(--danger);
 }
@@ -86,4 +93,11 @@
 .file-op-hint {
   margin: 0;
   font-size: 0.75rem;
+}
+.ws-tree-note {
+  margin: 0;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
 }

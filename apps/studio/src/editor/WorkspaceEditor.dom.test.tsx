@@ -116,7 +116,7 @@ describe("WorkspaceEditor file operations", () => {
     byLabel(m.el, "New folder").click()
     await tick()
     const input = dialog()!.querySelector<HTMLInputElement>("input")!
-    for (const bad of [".git/hooks", "../x", "/etc", ".vibechat/x"]) {
+    for (const bad of [".git/hooks", "../x", "/etc", ".vibechat/x", ".cursor/rules/new.mdc"]) {
       type(input, bad)
       await tick(2)
       expect(dialog()!.querySelector<HTMLButtonElement>('button[type="submit"]')!.disabled).toBe(true)
@@ -229,6 +229,68 @@ describe("WorkspaceEditor file operations", () => {
     row(m.el, "a.txt").dispatchEvent(new KeyboardEvent("keydown", { key: "s", metaKey: true, bubbles: true, cancelable: true }))
     await tick()
     expect(m.calls).toEqual(["write a.txt"])
+    m.dispose()
+    m.el.remove()
+  })
+})
+
+describe("protected paths in the tree", () => {
+  const files = { ".cursor/rules/r.mdc": "rule", "apps/web/.cursor/x.mdc": "n", "apps/web/src/a.ts": "a", "a.txt": "A" }
+  const contextMenu = async (el: HTMLElement, name: string) => {
+    row(el, name).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 40, clientY: 40 }))
+    await tick()
+    return [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')]
+  }
+
+  test(".cursor stays visible; its structural actions are disabled and explained, a parent of a nested .cursor is not", async () => {
+    const m = await mount(files)
+    expect(row(m.el, ".cursor")).toBeTruthy()
+    row(m.el, ".cursor").click()
+    await tick()
+    for (const label of ["New file", "New folder", "Rename or move", "Copy", "Delete"]) {
+      expect(byLabel(m.el, label).disabled).toBe(true)
+    }
+    expect(m.el.querySelector(".ws-tree-note")?.textContent).toContain("protected")
+    // Right click: every item is disabled and the menu says why.
+    const items = await contextMenu(m.el, ".cursor")
+    expect(items.length).toBe(5)
+    expect(items.every((b) => b.disabled)).toBe(true)
+    expect(document.querySelector('[role="note"]')?.textContent).toContain("protected")
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))
+    await tick()
+    // F2 and Delete on it open no dialog and send nothing.
+    for (const key of ["F2", "Delete"]) {
+      row(m.el, ".cursor").dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }))
+      await tick()
+      expect(dialog()).toBeNull()
+    }
+    expect(m.el.querySelector(".ws-editor-banner")?.textContent).toContain("protected")
+    expect(m.calls).toEqual([])
+    // A parent folder that contains a nested .cursor is an ordinary folder: delete is open.
+    row(m.el, "apps").click()
+    await tick()
+    expect(byLabel(m.el, "Delete").disabled).toBe(false)
+    expect(m.el.querySelector(".ws-tree-note")).toBeNull()
+    const parentItems = await contextMenu(m.el, "apps")
+    expect(parentItems.every((b) => !b.disabled)).toBe(true)
+    m.dispose()
+    m.el.remove()
+  })
+
+  test("a file inside .cursor still opens and saves", async () => {
+    const m = await mount(files)
+    row(m.el, "r.mdc").click()
+    await tick()
+    expect(m.el.querySelector(".ws-code-path")?.textContent).toContain(".cursor/rules/r.mdc")
+    const view = EditorView.findFromDOM(m.el.querySelector<HTMLElement>(".cm-editor")!)!
+    view.dispatch({ changes: { from: 4, insert: "!" } })
+    await tick()
+    const save = [...m.el.querySelectorAll<HTMLButtonElement>("button.btn.primary")].find((b) => b.textContent === "Save")!
+    expect(save.disabled).toBe(false)
+    save.click()
+    await tick()
+    expect(m.calls).toEqual(["write .cursor/rules/r.mdc"])
+    expect(m.files.get(".cursor/rules/r.mdc")).toBe("rule!")
     m.dispose()
     m.el.remove()
   })

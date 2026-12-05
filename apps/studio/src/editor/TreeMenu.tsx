@@ -5,7 +5,7 @@ import { cssVars } from "../lib/css-vars"
 import { t } from "../i18n"
 import type { TreeAction } from "./file-ops"
 
-export type TreeMenuItem = { action: TreeAction; label: string; icon: IconName; danger?: boolean }
+export type TreeMenuItem = { action: TreeAction; label: string; icon: IconName; danger?: boolean; disabled?: boolean }
 
 /** Where a menu opens inside a viewport: the pointer's corner, pulled back in when it would run past the edge. */
 export function menuPosition(
@@ -25,6 +25,8 @@ export function TreeMenu(props: {
   x: number
   y: number
   items: TreeMenuItem[]
+  /** Why the items are disabled (a protected path), shown under them. */
+  note?: string
   onPick: (action: TreeAction) => void
   onClose: () => void
 }): JSX.Element {
@@ -32,7 +34,7 @@ export function TreeMenu(props: {
   const pos = () =>
     menuPosition(props.x, props.y, { width: window.innerWidth, height: window.innerHeight })
 
-  const buttons = () => Array.from(root?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? [])
+  const buttons = () => Array.from(root?.querySelectorAll<HTMLElement>("[role=menuitem]:not(:disabled)") ?? [])
 
   onMount(() => {
     buttons()[0]?.focus()
@@ -83,6 +85,7 @@ export function TreeMenu(props: {
             role="menuitem"
             class="ws-menu-item"
             classList={{ danger: item.danger }}
+            disabled={item.disabled}
             onClick={() => props.onPick(item.action)}
           >
             <AppIcon name={item.icon} size={14} />
@@ -90,6 +93,9 @@ export function TreeMenu(props: {
           </Button>
         )}
       </For>
+      <Show when={props.note}>
+        <Text class="ws-menu-empty" role="note">{props.note}</Text>
+      </Show>
       <Show when={props.items.length === 0}>
         <Text class="ws-menu-empty">{t("editor.noFilesYet")}</Text>
       </Show>

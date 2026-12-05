@@ -41,6 +41,7 @@ import {
   newEntryDir,
   remapPath,
   treeKeyAction,
+  isProtectedPath,
   type FileOpRequest,
   type TreeAction,
 } from "./file-ops"
@@ -335,8 +336,16 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
     await loadTree()
   }
 
+  // Create, rename, move, copy and delete are refused by the host inside .git, .cursor and .vibechat (403); the tree
+  // says so before asking. Opening and saving a file there stays possible.
+  const protectedPicked = () => isProtectedPath(picked()?.path)
+
   const startAction = (action: TreeAction, node: PickedNode | null) => {
     setMenu(null)
+    if (isProtectedPath(node?.path)) {
+      setError(t("editor.protectedAction"))
+      return
+    }
     const dir = newEntryDir(node)
     switch (action) {
       case "new-file":
@@ -406,13 +415,16 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
     }
   }
 
-  const menuItems = (): TreeMenuItem[] => [
-    { action: "new-file", label: t("editor.newFile"), icon: "file-plus" },
-    { action: "new-dir", label: t("editor.newFolder"), icon: "folder-plus" },
-    { action: "rename", label: t("editor.rename"), icon: "pencil" },
-    { action: "copy", label: t("editor.copy"), icon: "copy" },
-    { action: "delete", label: t("common.delete"), icon: "trash", danger: true },
-  ]
+  const menuItems = (): TreeMenuItem[] => {
+    const off = isProtectedPath(menu()?.node.path)
+    return [
+      { action: "new-file", label: t("editor.newFile"), icon: "file-plus", disabled: off },
+      { action: "new-dir", label: t("editor.newFolder"), icon: "folder-plus", disabled: off },
+      { action: "rename", label: t("editor.rename"), icon: "pencil", disabled: off },
+      { action: "copy", label: t("editor.copy"), icon: "copy", disabled: off },
+      { action: "delete", label: t("common.delete"), icon: "trash", danger: true, disabled: off },
+    ]
+  }
 
   const onDraftInput = (value: string) => {
     setDraft(value)
@@ -454,8 +466,9 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
             <Button
               type="button"
               class="ws-tool"
-              title={t("editor.newFile")}
+              title={protectedPicked() ? t("editor.protectedAction") : t("editor.newFile")}
               aria-label={t("editor.newFile")}
+              disabled={protectedPicked()}
               onClick={() => startAction("new-file", picked())}
             >
               <AppIcon name="file-plus" size={15} />
@@ -463,8 +476,9 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
             <Button
               type="button"
               class="ws-tool"
-              title={t("editor.newFolder")}
+              title={protectedPicked() ? t("editor.protectedAction") : t("editor.newFolder")}
               aria-label={t("editor.newFolder")}
+              disabled={protectedPicked()}
               onClick={() => startAction("new-dir", picked())}
             >
               <AppIcon name="folder-plus" size={15} />
@@ -473,9 +487,9 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
             <Button
               type="button"
               class="ws-tool"
-              title={t("editor.rename")}
+              title={protectedPicked() ? t("editor.protectedAction") : t("editor.rename")}
               aria-label={t("editor.rename")}
-              disabled={!picked()}
+              disabled={!picked() || protectedPicked()}
               onClick={() => startAction("rename", picked())}
             >
               <AppIcon name="pencil" size={15} />
@@ -483,9 +497,9 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
             <Button
               type="button"
               class="ws-tool"
-              title={t("editor.copy")}
+              title={protectedPicked() ? t("editor.protectedAction") : t("editor.copy")}
               aria-label={t("editor.copy")}
-              disabled={!picked()}
+              disabled={!picked() || protectedPicked()}
               onClick={() => startAction("copy", picked())}
             >
               <AppIcon name="copy" size={15} />
@@ -493,14 +507,17 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
             <Button
               type="button"
               class="ws-tool"
-              title={t("common.delete")}
+              title={protectedPicked() ? t("editor.protectedAction") : t("common.delete")}
               aria-label={t("common.delete")}
-              disabled={!picked()}
+              disabled={!picked() || protectedPicked()}
               onClick={() => startAction("delete", picked())}
             >
               <AppIcon name="trash" size={15} />
             </Button>
           </Box>
+          <Show when={protectedPicked()}>
+            <Text class="ws-tree-note" role="status">{t("editor.protectedAction")}</Text>
+          </Show>
           <Show
             when={tree().length > 0}
             fallback={
@@ -681,6 +698,7 @@ export function WorkspaceEditor(props: WorkspaceEditorProps): JSX.Element {
             x={m().x}
             y={m().y}
             items={menuItems()}
+            note={isProtectedPath(m().node.path) ? t("editor.protectedAction") : undefined}
             onPick={(action) => startAction(action, m().node)}
             onClose={() => setMenu(null)}
           />

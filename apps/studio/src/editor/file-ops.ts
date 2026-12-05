@@ -10,8 +10,18 @@ export type EntryPathProblem = "empty" | "absolute" | "dotdot" | "protected" | "
 
 export type EntryPathCheck = { ok: true; path: string } | { ok: false; problem: EntryPathProblem }
 
-/** Folders the host never lets the editor touch (the repository and the host's own files). */
-export const PROTECTED_SEGMENTS: readonly string[] = [".git", ".vibechat"]
+/**
+ * Folders the host refuses create, rename, move, copy and delete in (403): the repository, the owner's .cursor rules
+ * and the host's own files. Saving a file inside .cursor (PUT /file) is still allowed. The host is the authority;
+ * this list only explains the refusal early.
+ */
+export const PROTECTED_SEGMENTS: readonly string[] = [".git", ".cursor", ".vibechat"]
+
+/** `path` is a protected folder or lies inside one (by name, at any depth, any case). A parent that merely contains one is not. */
+export function isProtectedPath(path: string | null | undefined): boolean {
+  if (!path) return false
+  return path.split("/").some((part) => PROTECTED_SEGMENTS.includes(part.toLowerCase()))
+}
 
 const MAX_PATH = 1024
 const MAX_SEGMENT = 255

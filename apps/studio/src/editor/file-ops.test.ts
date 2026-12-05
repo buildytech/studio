@@ -6,6 +6,7 @@ import {
   collectPaths,
   defaultCopyPath,
   findNode,
+  isProtectedPath,
   isSameOrInside,
   isSaveShortcut,
   joinPath,
@@ -38,12 +39,17 @@ describe("checkEntryPath", () => {
     expect(checkEntryPath("a".repeat(300))).toEqual({ ok: false, problem: "segment" })
     expect(checkEntryPath("a/".repeat(600))).toEqual({ ok: false, problem: "long" })
   })
-  test("protects .git and .vibechat at any depth, any case", () => {
-    for (const p of [".git", ".git/config", "src/.git/x", ".VibeChat/preview.log", ".vibechat"]) {
+  test("protects .git, .cursor and .vibechat at any depth, any case", () => {
+    for (const p of [".git", ".git/config", "src/.git/x", ".VibeChat/preview.log", ".vibechat", ".cursor", ".cursor/rules/r.mdc", "apps/web/.CURSOR/x"]) {
       expect(checkEntryPath(p)).toEqual({ ok: false, problem: "protected" })
     }
     expect(checkEntryPath(".github/workflows/ci.yml").ok).toBe(true)
     expect(checkEntryPath(".gitignore").ok).toBe(true)
+    expect(checkEntryPath(".cursorrules").ok).toBe(true)
+  })
+  test("isProtectedPath: inside or equal, not a parent that merely contains one", () => {
+    for (const p of [".cursor", ".cursor/rules", ".cursor/rules/r.mdc", "a/.git", "a/.Vibechat/x"]) expect(isProtectedPath(p)).toBe(true)
+    for (const p of ["apps", "apps/web", "apps/web/src/a.ts", ".github/x", ".cursorrules", "", null, undefined]) expect(isProtectedPath(p)).toBe(false)
   })
 })
 
