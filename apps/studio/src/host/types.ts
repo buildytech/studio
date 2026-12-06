@@ -282,6 +282,12 @@ export type ManagedToken = {
 /** Where an outside agent connects (the preview origin while the project is managed). */
 export type ManagedConnect = {
   origin?: string
+  /** The origin is the public preview name (https://<id>.<suffix>), reachable from anywhere while the site runs. */
+  public?: boolean
+  /** The tunnel origin, when the public one is shown. */
+  tunnelOrigin?: string
+  /** The site (the preview) runs now: the endpoints answer only then. */
+  running?: boolean
   api?: string
   openapi?: string
   mcp?: string
@@ -302,3 +308,52 @@ export type ManagedRollback = {
   previewUrl?: string
   restartError?: string
 }
+
+/** A Codex list (`/api/v1`): one page. */
+export type ContentList<T> = { data: T[]; page: number; per_page: number; total: number }
+
+/** A Codex entry (schema.buildy.tw/entry.schema.json), the fields the editor uses. */
+export type ContentEntry = {
+  id: string
+  kind: string
+  title: string
+  slug: string
+  status: "draft" | "published" | "archived" | "scheduled" | "trashed"
+  locale?: string
+  content?: string
+  format?: string
+  excerpt?: string
+  metadata?: Record<string, { value?: unknown } | undefined>
+  version: number
+  created_at?: string
+  updated_at?: string
+  published_at?: string | null
+}
+
+/** Fields a save may send (the others stay). */
+export type ContentEntryPatch = {
+  kind?: string
+  title?: string
+  slug?: string
+  status?: string
+  content?: string
+  excerpt?: string
+  metadata?: Record<string, { value: unknown }>
+  version?: number
+}
+
+/** One revision: a snapshot per save, from any source (reason "updated via mcp", "created via studio", ...). */
+export type ContentRevision = {
+  id: string
+  entry_id: string
+  version: number
+  author_id?: string
+  reason?: string
+  created_at: string
+  snapshot: ContentEntry
+}
+
+export type ContentMedia = { id: string; url: string; mime: string; size: number; alt?: string; markdown: string }
+
+/** An article as the built-in agent edits it (a file in its chat's work folder). */
+export type ContentDraft = { title: string; excerpt: string; cover: string; content: string }

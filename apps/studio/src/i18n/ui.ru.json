@@ -275,6 +275,7 @@
     "update.retry": "Проверить снова",
     "update.serverOld": "Сервер использует протокол {server}, приложению нужен новее. Сервер обновляется сам раз в день; чтобы обновить сейчас, выполните на сервере sudo vibechat-server update.",
     "update.title": "Нужно обновление",
-    "update.useLocal": "Пока отключиться"
+    "update.useLocal": "Пока отключиться",
+    "studio.projectContent": "Контент"
   }
 }

@@ -7,3 +7,4 @@
  * ProjectMenu.tsx or Studio.tsx.
  */
 import "./settings/project/contribute"
+import "./content/contribute"

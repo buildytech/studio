@@ -20,6 +20,12 @@ import { ApiError } from "../chat/banner"
 import type { ExportableChatBundle } from "../chat/export-trace"
 import type {
   AgentSession,
+  ContentDraft,
+  ContentEntry,
+  ContentEntryPatch,
+  ContentList,
+  ContentMedia,
+  ContentRevision,
   AgentTranscriptMessage,
   CursorAccount,
   FollowUpQueue,
@@ -52,6 +58,12 @@ export type HostTransportConfig = {
   credentials?: RequestCredentials
   /** Extra headers per request (cloud auth). Never logged. */
   headers?: () => Record<string, string>
+}
+
+function queryString(q: Record<string, string>): string {
+  const p = new URLSearchParams(Object.entries(q).filter(([, v]) => v !== ""))
+  const s = p.toString()
+  return s ? `?${s}` : ""
 }
 
 /** The Studio's only door to its host: one method per seam route (docs/adr/0002). */
@@ -252,6 +264,44 @@ export class HttpHostClient {
     this.request<ManagedIssuedToken>(`/projects/${encodeURIComponent(id)}/managed/tokens`, { method: "POST", body: JSON.stringify(body) })
   readonly revokeManagedToken = (id: string, tokenId: string) =>
     this.request<void>(`/projects/${encodeURIComponent(id)}/managed/tokens/${encodeURIComponent(tokenId)}`, { method: "DELETE" })
+  /**
+   * The content editor (managed projects, ADR 0011): the site's own API through the host (the Studio holds no site
+   * token). `source: "agent"` marks a save that applies the built-in agent's suggestion.
+   */
+  readonly contentEntries = (id: string, query: Record<string, string> = {}) =>
+    this.request<ContentList<ContentEntry>>(`/projects/${encodeURIComponent(id)}/managed/entries${queryString(query)}`)
+  readonly contentEntry = (id: string, entryId: string) =>
+    this.request<ContentEntry>(`/projects/${encodeURIComponent(id)}/managed/entries/${encodeURIComponent(entryId)}`)
+  readonly createContentEntry = (id: string, entry: ContentEntryPatch) =>
+    this.request<ContentEntry>(`/projects/${encodeURIComponent(id)}/managed/entries`, { method: "POST", body: JSON.stringify(entry) })
+  readonly saveContentEntry = (id: string, entryId: string, patch: ContentEntryPatch, source: "studio" | "agent" = "studio") =>
+    this.request<ContentEntry>(
+      `/projects/${encodeURIComponent(id)}/managed/entries/${encodeURIComponent(entryId)}${source === "agent" ? "?source=agent" : ""}`,
+      { method: "PUT", body: JSON.stringify(patch) },
+    )
+  readonly deleteContentEntry = (id: string, entryId: string) =>
+    this.request<void>(`/projects/${encodeURIComponent(id)}/managed/entries/${encodeURIComponent(entryId)}`, { method: "DELETE" })
+  readonly contentRevisions = (id: string, entryId: string) =>
+    this.request<ContentList<ContentRevision>>(
+      `/projects/${encodeURIComponent(id)}/managed/entries/${encodeURIComponent(entryId)}/revisions${queryString({ per_page: "100" })}`,
+    )
+  readonly contentTerms = (id: string, taxonomy = "") =>
+    this.request<ContentList<{ id: string; taxonomy: string; name: string; slug: string }>>(
+      `/projects/${encodeURIComponent(id)}/managed/terms${queryString(taxonomy ? { taxonomy, per_page: "100" } : { per_page: "100" })}`,
+    )
+  readonly contentMedia = (id: string, q = "") =>
+    this.request<ContentList<ContentMedia>>(`/projects/${encodeURIComponent(id)}/managed/media${queryString(q ? { q, per_page: "100" } : { per_page: "100" })}`)
+  readonly uploadContentMedia = (id: string, body: { filename: string; data: string; alt?: string }) =>
+    this.request<ContentMedia>(`/projects/${encodeURIComponent(id)}/managed/media`, { method: "POST", body: JSON.stringify(body) })
+  /** Where the Studio shows a site image (`/media/<file>` on the site). */
+  readonly contentMediaBase = (id: string) => `${this.baseUrl}/projects/${encodeURIComponent(id)}/managed/media/`
+  readonly putContentDraft = (id: string, sessionId: string, entryId: string, draft: ContentDraft & { media: { url: string; alt: string }[] }) =>
+    this.request<{ path: string }>(
+      `/projects/${encodeURIComponent(id)}/managed/drafts/${encodeURIComponent(sessionId)}/${encodeURIComponent(entryId)}`,
+      { method: "PUT", body: JSON.stringify(draft) },
+    )
+  readonly contentDraft = (id: string, sessionId: string, entryId: string) =>
+    this.request<ContentDraft>(`/projects/${encodeURIComponent(id)}/managed/drafts/${encodeURIComponent(sessionId)}/${encodeURIComponent(entryId)}`)
   /** Nested workspace tree for Studio Editor. */
   readonly listProjectFiles = (projectId: string) =>
     this.request<{ tree: WorkspaceTreeNode[] }>(

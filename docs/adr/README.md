@@ -12,5 +12,6 @@
 | [0008](0008-editor-file-operations.md) | Editor file operations on the host seam (create, rename or move, copy, delete) | accepted |
 | [0009](0009-harness-section.md) | Harness: the agent's instruction files, by level, in their own section | superseded |
 | [0010](0010-project-menu-contributions.md) | Project toolbar menu as feature contributions | accepted |
+| [0011](0011-content-editor.md) | Content editor for managed sites: EditorY, agent panel, suggestions | accepted |
 
 Format: context, decision, consequences. A decision changes only by a new ADR that supersedes the old one.

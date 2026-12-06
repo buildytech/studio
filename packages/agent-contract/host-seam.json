@@ -123,6 +123,54 @@
     },
     {
       "method": "GET",
+      "path": "/projects/:id/managed/entries"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/managed/entries"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/:id/managed/entries/:entry"
+    },
+    {
+      "method": "PUT",
+      "path": "/projects/:id/managed/entries/:entry"
+    },
+    {
+      "method": "DELETE",
+      "path": "/projects/:id/managed/entries/:entry"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/:id/managed/entries/:entry/revisions"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/:id/managed/terms"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/:id/managed/media"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/managed/media"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/:id/managed/media/:file"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/:id/managed/drafts/:sid/:entry"
+    },
+    {
+      "method": "PUT",
+      "path": "/projects/:id/managed/drafts/:sid/:entry"
+    },
+    {
+      "method": "GET",
       "path": "/projects/:id/files"
     },
     {

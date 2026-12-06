@@ -41,9 +41,9 @@ export function connectSnippet(name: string, c: ManagedConnect, token: string): 
     JSON.stringify(config, null, 2),
     "",
     `This site's content is available through the MCP server above (or REST ${c.api ?? c.apiPath}, OpenAPI ${c.openapi ?? c.openapiPath}).`,
-    "Read with list_entries / get_entry before you change anything. Every update sends the record's version;",
-    "a 409 means someone else saved first: read the entry again, merge, and retry. Upload images with upload_media",
-    "and put the returned URL in the Markdown body.",
+    "Read with list_entries / get_entry before you change anything (the author may be editing in BuildY Studio or the",
+    "site admin): the last save wins and every save is kept as a revision (list_revisions). Upload images with",
+    "upload_media (list_media shows the existing ones) and put the returned URL in the Markdown body or metadata.cover_image.",
   ].join("\n")
 }
 
@@ -153,6 +153,12 @@ export default function ConnectAgent(props: { projectId: string }): JSX.Element 
         <Text class="form-error" role="alert" data-connect-error>{error()}</Text>
       </Show>
 
+      <Show when={connect() && connect()!.running === false}>
+        <Text class="settings-card-sub" role="status" data-connect-stopped>{tset("connect.stopped")}</Text>
+      </Show>
+      <Show when={connect()?.public}>
+        <Text class="settings-card-sub" data-connect-public>{tset("connect.public")}</Text>
+      </Show>
       <Box tag="ul" class="settings-defs" data-connect-endpoints>
         <For each={endpoints()}>
           {(e) => (

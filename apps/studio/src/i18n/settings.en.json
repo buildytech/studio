@@ -215,6 +215,8 @@
     "skin.ember": "Ember",
     "skin.graphite": "Graphite",
     "skin.ocean": "Ocean",
-    "title": "Settings"
+    "title": "Settings",
+    "connect.stopped": "The site is not running: the endpoints answer while the preview runs. Open the project to start it.",
+    "connect.public": "These addresses are public (HTTPS): an agent on any computer reaches them with a token, while the site runs."
   }
 }

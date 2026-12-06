@@ -22,6 +22,8 @@ initTheme()
 const SettingsPage = lazy(() => import("./settings/SettingsPage"))
 // Project settings (/p/:id/settings/<section>): per-project values the host keeps (Network & tools), same chunk family.
 const ProjectSettingsPage = lazy(() => import("./settings/ProjectSettingsPage"))
+// The content editor of a managed project (/p/:id/content/:entry?, ADR 0011): EditorY and its agent panel, own chunk.
+const ContentPage = lazy(() => import("./content/ContentPage"))
 
 /**
  * Single-user desktop Studio (docs/adr/0002): no login, no tenants. The host
@@ -42,6 +44,7 @@ function App() {
             <Route path="/" component={() => <Projects user={user} />} />
             <Route path="/p/:id" component={() => <Studio user={user} />} />
             <Route path="/p/:id/settings/:section?" component={ProjectSettingsPage} />
+            <Route path="/p/:id/content/:entry?" component={ContentPage} />
             <Route path="/settings/:section?" component={SettingsPage} />
           </Router>
         }

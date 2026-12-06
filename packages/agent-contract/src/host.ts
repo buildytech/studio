@@ -194,6 +194,34 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   { method: "GET", path: "/projects/:id/managed/tokens" },
   { method: "POST", path: "/projects/:id/managed/tokens" },
   { method: "DELETE", path: "/projects/:id/managed/tokens/:token" },
+  /**
+   * Managed mode, phase 6: the content editor. The host calls the site's own `/api/v1` with a token of its own (the
+   * Studio never holds one) and answers the site's JSON as is (errors also get `error`). Saves are revisions with
+   * source `studio`, or `agent` with `?source=agent` (an accepted suggestion of the built-in agent). Last write wins
+   * on the Regular license. 409 when the project is not managed or the site (the preview) is not running.
+   * - `GET managed/entries?kind&status&q&page&per_page` -> Codex entry list; `POST managed/entries` -> 201 entry.
+   * - `GET|PUT|DELETE managed/entries/:entry` -> entry (with `version`) / 204.
+   * - `GET managed/entries/:entry/revisions` -> revision list, newest first.
+   * - `GET managed/terms?taxonomy` -> term list.
+   * - `GET managed/media?q` -> `{ data: [{ id, url, mime, size, alt, markdown }] }`; `POST managed/media`
+   *   `{ filename, data (base64), alt }` -> 201 one of them (PNG, JPEG, WebP; at most 5 MB).
+   * - `GET managed/media/:file` -> the image bytes (`url` is `/media/<file>` on the site).
+   * - `PUT managed/drafts/:sid/:entry` `{ title, excerpt, cover, content, media: [{ url, alt }] }` -> `{ path }`: the
+   *   article as a file in the chat's work folder (`.vibechat/content/<entry>.md`, never merged) for the built-in
+   *   agent; `GET` the same -> `{ title, excerpt, cover, content }` as the agent left it.
+   */
+  { method: "GET", path: "/projects/:id/managed/entries" },
+  { method: "POST", path: "/projects/:id/managed/entries" },
+  { method: "GET", path: "/projects/:id/managed/entries/:entry" },
+  { method: "PUT", path: "/projects/:id/managed/entries/:entry" },
+  { method: "DELETE", path: "/projects/:id/managed/entries/:entry" },
+  { method: "GET", path: "/projects/:id/managed/entries/:entry/revisions" },
+  { method: "GET", path: "/projects/:id/managed/terms" },
+  { method: "GET", path: "/projects/:id/managed/media" },
+  { method: "POST", path: "/projects/:id/managed/media" },
+  { method: "GET", path: "/projects/:id/managed/media/:file" },
+  { method: "GET", path: "/projects/:id/managed/drafts/:sid/:entry" },
+  { method: "PUT", path: "/projects/:id/managed/drafts/:sid/:entry" },
   { method: "GET", path: "/projects/:id/files" },
   { method: "GET", path: "/projects/:id/file" },
   { method: "PUT", path: "/projects/:id/file" },
