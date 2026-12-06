@@ -1,5 +1,5 @@
 import { describe, expect, mock, test } from "bun:test"
-import type { ManagedStatus } from "../host/types"
+import type { ManagedStatus, ManagedToken } from "../host/types"
 
 let status: ManagedStatus = {
   available: true,
@@ -15,6 +15,13 @@ let status: ManagedStatus = {
 }
 const switches: (string | undefined)[] = []
 let rollbacks = 0
+const connect = { origin: "https://preview.test", mcp: "https://preview.test/mcp", api: "https://preview.test/api/v1", openapi: "https://preview.test/api/v1/openapi.json", apiPath: "/api/v1", openapiPath: "/api/v1/openapi.json", mcpPath: "/mcp" }
+let tokens: ManagedToken[] = [
+  { id: "T1", name: "old", prefix: "bty_aaaaaaaaaa", scopes: ["entries:read"], expires_at: "2001-01-01T00:00:00Z", created_at: "2000-12-01T00:00:00Z" },
+]
+const created: { name: string; scopes: string[]; days: number }[] = []
+const revoked: string[] = []
+const SECRET = "bty_bbbbbbbbbb_0123456789012345678901234567890123456789"
 
 // The section talks to the build's HostClient (src/api.ts): a fake with the three managed-mode routes.
 mock.module("../api", () => ({
@@ -37,6 +44,17 @@ mock.module("../api", () => ({
         cluster: { version: "17.6" },
       }
       return { state: "switching", locale: locale ?? "en" }
+    },
+    managedTokens: async () => ({ data: structuredClone(tokens), scopes: ["entries:read", "entries:write", "tokens:write"], connect }),
+    createManagedToken: async (_id: string, body: { name: string; scopes: string[]; days: number }) => {
+      created.push(body)
+      const record: ManagedToken = { id: "T2", name: body.name, prefix: "bty_bbbbbbbbbb", scopes: body.scopes, expires_at: "2099-01-01T00:00:00Z", created_at: "2026-12-06T00:00:00Z" }
+      tokens = [record, ...tokens]
+      return { token: SECRET, record, connect }
+    },
+    revokeManagedToken: async (_id: string, tokenId: string) => {
+      revoked.push(tokenId)
+      tokens = tokens.map((t) => (t.id === tokenId ? { ...t, revoked_at: "2026-12-06T01:00:00Z" } : t))
     },
     rollbackManaged: async () => {
       rollbacks++
@@ -111,5 +129,60 @@ describe("Project settings > Managed mode", () => {
     const { visibleSections } = await import("./ProjectSettingsPage")
     expect(visibleSections(false).map((s) => s.id)).toEqual(["network"])
     expect(visibleSections(true).map((s) => s.id)).toEqual(["network", "managed"])
+  })
+
+  test("Connect agent issues a token once, lists and revokes tokens", async () => {
+    const { render } = await import("solid-js/web")
+    const ConnectAgent = (await import("./project/ConnectAgent")).default
+    const host = document.createElement("div")
+    document.body.append(host)
+    render(() => <ConnectAgent projectId="p1" />, host)
+    for (let i = 0; i < 8 && !host.querySelector("[data-connect-tokens]"); i++) await tick()
+    expect(host.querySelector('[data-connect-token="T1"]')!.getAttribute("data-state")).toBe("expired")
+    expect(host.querySelector('[data-connect-revoke="T1"]')).toBeNull()
+    expect(host.querySelector("[data-connect-endpoints]")!.textContent).toContain("https://preview.test/mcp")
+
+    const create = () => host.querySelector<HTMLButtonElement>("[data-connect-create]")!
+    expect(create().disabled).toBe(true)
+    const name = host.querySelector<HTMLInputElement>("[data-connect-name]")!
+    name.value = "Claude"
+    name.dispatchEvent(new Event("input", { bubbles: true }))
+    await settle()
+    // Custom with no scope cannot create; the editor preset never includes tokens:write.
+    host.querySelector<HTMLInputElement>('[data-connect-preset="custom"]')!.click()
+    await settle()
+    expect(create().disabled).toBe(true)
+    host.querySelector<HTMLInputElement>('[data-connect-preset="editor"]')!.click()
+    await settle()
+    expect(host.querySelector("[data-connect-scope-list]")!.textContent).not.toContain("tokens:write")
+    const days = host.querySelector<HTMLInputElement>("[data-connect-days]")!
+    days.value = "400"
+    days.dispatchEvent(new Event("input", { bubbles: true }))
+    await settle()
+    expect(create().disabled).toBe(true)
+    days.value = "30"
+    days.dispatchEvent(new Event("input", { bubbles: true }))
+    await settle()
+    create().click()
+    await settle()
+    expect(created).toEqual([{ name: "Claude", scopes: (await import("./project/ConnectAgent")).EDITOR_SCOPES, days: 30 }])
+    expect(host.querySelector<HTMLInputElement>("[data-connect-secret]")!.value).toBe(SECRET)
+    const snippet = host.querySelector<HTMLTextAreaElement>("[data-connect-snippet]")!.value
+    expect(snippet).toContain('"url": "https://preview.test/mcp"')
+    expect(snippet).toContain("Bearer " + SECRET)
+    host.querySelector<HTMLButtonElement>("[data-connect-dismiss]")!.click()
+    await settle()
+    expect(host.querySelector("[data-connect-secret]")).toBeNull()
+    expect(host.textContent).not.toContain(SECRET)
+
+    // Revoke asks once more, then revokes.
+    host.querySelector<HTMLButtonElement>('[data-connect-revoke="T2"]')!.click()
+    await settle()
+    expect(revoked).toEqual([])
+    host.querySelector<HTMLButtonElement>('[data-connect-revoke="T2"]')!.click()
+    await settle()
+    expect(revoked).toEqual(["T2"])
+    expect(host.querySelector('[data-connect-token="T2"]')!.getAttribute("data-state")).toBe("revoked")
+    host.remove()
   })
 })

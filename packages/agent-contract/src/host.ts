@@ -181,6 +181,19 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   { method: "GET", path: "/projects/:id/managed" },
   { method: "POST", path: "/projects/:id/managed/switch" },
   { method: "POST", path: "/projects/:id/managed/rollback" },
+  /**
+   * Managed mode, phase 2: the site's API tokens (hashes in the site's own database; the host stores no secret).
+   * - `GET managed/tokens` -> `{ data: [{ id, name, prefix, scopes, expires_at, revoked_at?, last_used_at?, created_at }],
+   *   scopes: string[], connect: { origin?, api?, openapi?, mcp?, apiPath, openapiPath, mcpPath } }`.
+   * - `POST managed/tokens` `{ name, scopes, days }` -> 201 `{ token, record, connect }`: the secret is in this answer
+   *   only (`Cache-Control: no-store`). Scopes: entries|terms|comments|menus|settings :read|:write, media:write,
+   *   graph:read, revisions:read, tokens:write; days 1..365 (default 90).
+   * - `DELETE managed/tokens/:token` -> 204, revoked at once.
+   * Errors: 400 invalid name, scope or expiry; 409 the project is not managed; 404 no such active token.
+   */
+  { method: "GET", path: "/projects/:id/managed/tokens" },
+  { method: "POST", path: "/projects/:id/managed/tokens" },
+  { method: "DELETE", path: "/projects/:id/managed/tokens/:token" },
   { method: "GET", path: "/projects/:id/files" },
   { method: "GET", path: "/projects/:id/file" },
   { method: "PUT", path: "/projects/:id/file" },

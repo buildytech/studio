@@ -23,8 +23,10 @@ import type {
   AgentTranscriptMessage,
   CursorAccount,
   FollowUpQueue,
+  ManagedIssuedToken,
   ManagedRollback,
   ManagedStatus,
+  ManagedTokens,
   NetworkPolicy,
   NetworkSettings,
   PreviewDataInfo,
@@ -244,6 +246,12 @@ export class HttpHostClient {
     })
   readonly rollbackManaged = (id: string) =>
     this.request<ManagedRollback>(`/projects/${encodeURIComponent(id)}/managed/rollback`, { method: "POST", body: "{}" })
+  /** The site's API tokens (managed projects): list, issue (the secret is answered once), revoke. */
+  readonly managedTokens = (id: string) => this.request<ManagedTokens>(`/projects/${encodeURIComponent(id)}/managed/tokens`)
+  readonly createManagedToken = (id: string, body: { name: string; scopes: string[]; days: number }) =>
+    this.request<ManagedIssuedToken>(`/projects/${encodeURIComponent(id)}/managed/tokens`, { method: "POST", body: JSON.stringify(body) })
+  readonly revokeManagedToken = (id: string, tokenId: string) =>
+    this.request<void>(`/projects/${encodeURIComponent(id)}/managed/tokens/${encodeURIComponent(tokenId)}`, { method: "DELETE" })
   /** Nested workspace tree for Studio Editor. */
   readonly listProjectFiles = (projectId: string) =>
     this.request<{ tree: WorkspaceTreeNode[] }>(

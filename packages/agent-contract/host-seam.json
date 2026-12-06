@@ -111,6 +111,18 @@
     },
     {
       "method": "GET",
+      "path": "/projects/:id/managed/tokens"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/managed/tokens"
+    },
+    {
+      "method": "DELETE",
+      "path": "/projects/:id/managed/tokens/:token"
+    },
+    {
+      "method": "GET",
       "path": "/projects/:id/files"
     },
     {

@@ -266,6 +266,35 @@ export type ManagedStatus = {
   cluster?: { version: string }
 }
 
+/** A site API token as the host lists it (no secret, no hash; managed mode phase 2). */
+export type ManagedToken = {
+  id: string
+  name: string
+  /** `bty_<10 chars>`: enough to recognise a secret, never enough to use it. */
+  prefix: string
+  scopes: string[]
+  expires_at: string
+  revoked_at?: string
+  last_used_at?: string
+  created_at: string
+}
+
+/** Where an outside agent connects (the preview origin while the project is managed). */
+export type ManagedConnect = {
+  origin?: string
+  api?: string
+  openapi?: string
+  mcp?: string
+  apiPath: string
+  openapiPath: string
+  mcpPath: string
+}
+
+export type ManagedTokens = { data: ManagedToken[]; scopes: string[]; connect: ManagedConnect }
+
+/** A new token: the secret is in this answer only. */
+export type ManagedIssuedToken = { token: string; record: ManagedToken; connect: ManagedConnect }
+
 export type ManagedRollback = {
   state: ManagedState
   restoredFrom: string

@@ -4,6 +4,7 @@ import { api } from "../../api"
 import { t } from "../../i18n"
 import { tset, type SettingsKey } from "../../i18n/settings"
 import { Box, Button, Checkbox, Input, Label, Link, Text } from "../../primitives"
+import ConnectAgent from "./ConnectAgent"
 
 /** The switch, in the host's order (ADR 0017); `smoke` and `rollback` are the undo paths. */
 export const MANAGED_STEPS = ["backup", "provision", "migrate", "copy", "verify", "cutover"] as const
@@ -199,6 +200,10 @@ export default function Managed(props: { projectId: string }): JSX.Element {
                   </Button>
                 </Box>
               </Box>
+            </Show>
+
+            <Show when={s().state === "on"}>
+              <ConnectAgent projectId={props.projectId} />
             </Show>
 
             <Show when={s().state === "on"}>
