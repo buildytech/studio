@@ -23,6 +23,8 @@ import type {
   AgentTranscriptMessage,
   CursorAccount,
   FollowUpQueue,
+  ManagedRollback,
+  ManagedStatus,
   NetworkPolicy,
   NetworkSettings,
   PreviewDataInfo,
@@ -233,6 +235,15 @@ export class HttpHostClient {
   readonly network = (id: string) => this.request<NetworkSettings>(`/projects/${encodeURIComponent(id)}/network`)
   readonly putNetwork = (id: string, policy: NetworkPolicy) =>
     this.request<NetworkSettings>(`/projects/${encodeURIComponent(id)}/network`, { method: "PUT", body: JSON.stringify(policy) })
+  /** Managed mode: the project's own PostgreSQL database and read-only contract API (server only, ADR 0017). */
+  readonly managed = (id: string) => this.request<ManagedStatus>(`/projects/${encodeURIComponent(id)}/managed`)
+  readonly switchManaged = (id: string, locale?: string) =>
+    this.request<{ state: string; locale: string }>(`/projects/${encodeURIComponent(id)}/managed/switch`, {
+      method: "POST",
+      body: JSON.stringify(locale ? { locale } : {}),
+    })
+  readonly rollbackManaged = (id: string) =>
+    this.request<ManagedRollback>(`/projects/${encodeURIComponent(id)}/managed/rollback`, { method: "POST", body: "{}" })
   /** Nested workspace tree for Studio Editor. */
   readonly listProjectFiles = (projectId: string) =>
     this.request<{ tree: WorkspaceTreeNode[] }>(

@@ -99,6 +99,18 @@
     },
     {
       "method": "GET",
+      "path": "/projects/:id/managed"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/managed/switch"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/managed/rollback"
+    },
+    {
+      "method": "GET",
       "path": "/projects/:id/files"
     },
     {

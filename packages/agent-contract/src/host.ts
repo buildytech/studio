@@ -162,6 +162,24 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
    */
   { method: "GET", path: "/projects/:id/network" },
   { method: "PUT", path: "/projects/:id/network" },
+  /**
+   * Managed mode (the host's ADR 0017, server only): the project moves from its SQLite file to its own PostgreSQL
+   * database on the server's cluster (role and database `p_<id>`) and serves the read-only codex API under `apiPath`
+   * (`/api/v1`, schema.buildy.tw v0.4.0). The project's database URL stays on the server: never in an answer, the
+   * project tree, git or a log.
+   * - `GET managed` -> `{ available, state: "off" | "switching" | "on" | "failed", checks: [{ id, ok, message? }],
+   *   canSwitch, canRollback, locale, step?, error?, database?, backupId?, tables?, rows?, switchedAt?, apiPath }`.
+   *   `available: false` = this host has no cluster (the desktop app, or a server without one): hide the feature.
+   * - `POST managed/switch` `{ locale? }` (BCP 47, default `en`) -> 202 and the same; the switch runs on the host (backup
+   *   of the SQLite file, provision, migrate, copy, verify row counts, cutover, preview restart) and any failure leaves
+   *   the project on SQLite. Poll `GET managed` for `step`.
+   * - `POST managed/rollback` `{}` -> the same: the SQLite backup is put back and `p_<id>` is dropped.
+   * Errors: 400 invalid locale, 404 no such project, 409 not available / checks fail / a switch is running / the agent is
+   * working.
+   */
+  { method: "GET", path: "/projects/:id/managed" },
+  { method: "POST", path: "/projects/:id/managed/switch" },
+  { method: "POST", path: "/projects/:id/managed/rollback" },
   { method: "GET", path: "/projects/:id/files" },
   { method: "GET", path: "/projects/:id/file" },
   { method: "PUT", path: "/projects/:id/file" },

@@ -17,11 +17,19 @@ export type ProjectSettingsSection = {
   /** Menu label and panel title; `${label}.lead` must exist. */
   label: Extract<SettingsKey, `project.section.${string}`>
   load: () => Promise<{ default: Component<{ projectId: string }> }>
+  /** Shown only when the host offers it for this project (`managed`: a server with a PostgreSQL cluster). */
+  requires?: "managed"
 }
 
 export const PROJECT_SETTINGS_SECTIONS: readonly ProjectSettingsSection[] = [
   { id: "network", icon: "globe", label: "project.section.network", load: () => import("./project/Network") },
+  { id: "managed", icon: "database", label: "project.section.managed", load: () => import("./project/Managed"), requires: "managed" },
 ]
+
+/** The sections this host offers for the project. */
+export function visibleSections(managedAvailable: boolean): ProjectSettingsSection[] {
+  return PROJECT_SETTINGS_SECTIONS.filter((s) => s.requires !== "managed" || managedAvailable)
+}
 
 const components = new Map<string, Component<{ projectId: string }>>()
 function sectionComponent(s: ProjectSettingsSection): Component<{ projectId: string }> {
@@ -38,7 +46,18 @@ export default function ProjectSettingsPage(): JSX.Element {
   const navigate = useNavigate()
   const [projects] = createResource(() => api.listProjects().catch(() => ({ projects: [] })))
   const project = () => projects()?.projects.find((p) => p.id === params.id)
-  const active = () => PROJECT_SETTINGS_SECTIONS.find((s) => s.id === params.section) ?? PROJECT_SETTINGS_SECTIONS[0]
+  const [managed] = createResource(
+    () => params.id,
+    (id) => api.managed(id).then((m) => m.available).catch(() => false),
+  )
+  const sections = () => visibleSections(managed() === true)
+  const active = () => {
+    const all = sections()
+    const want = all.find((s) => s.id === params.section)
+    // A hidden section asked by URL waits for the host's answer before falling back.
+    if (!want && params.section === "managed" && managed.loading) return undefined
+    return want ?? all[0]
+  }
   const base = () => `/p/${encodeURIComponent(params.id)}`
 
   createEffect(() => {
@@ -62,7 +81,7 @@ export default function ProjectSettingsPage(): JSX.Element {
         <Box tag="aside" class="settings-aside">
           <Box tag="nav" class="settings-nav" aria-label={tset("project.navLabel")}>
             <Box tag="ul" class="settings-nav-list">
-              <For each={PROJECT_SETTINGS_SECTIONS}>
+              <For each={sections()}>
                 {(s) => (
                   <Box tag="li">
                     <A class="settings-nav-link" href={`${base()}/settings/${s.id}`} activeClass="is-active" inactiveClass="">

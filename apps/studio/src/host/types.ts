@@ -230,3 +230,46 @@ export type NetworkSettings = {
   ui8kitCli: string
   limits: { hosts: number; packages: number; fonts: number }
 }
+
+/** Managed mode of a project (GET /projects/:id/managed, the host's ADR 0017; server only). */
+export type ManagedState = "off" | "switching" | "on" | "failed"
+
+export type ManagedCheck = {
+  /** `cluster`, `starter`, `data` or `idle`. */
+  id: string
+  ok: boolean
+  message?: string
+}
+
+export type ManagedStatus = {
+  /** false: this host has no PostgreSQL cluster (the desktop app): the feature is hidden. */
+  available: boolean
+  state: ManagedState
+  checks?: ManagedCheck[]
+  canSwitch?: boolean
+  canRollback?: boolean
+  /** BCP 47 locale of the contract API (`en` by default). */
+  locale?: string
+  /** The running or last step: backup, provision, migrate, copy, verify, cutover, smoke, done, rollback. */
+  step?: string
+  error?: string
+  /** The project's own database and role (`p_<id>`); its URL never leaves the host. */
+  database?: string
+  backupId?: string
+  tables?: { name: string; rows: number }[]
+  rows?: number
+  startedAt?: string
+  switchedAt?: string
+  /** The preview origin serving `apiPath` while managed. */
+  origin?: string
+  apiPath: string
+  cluster?: { version: string }
+}
+
+export type ManagedRollback = {
+  state: ManagedState
+  restoredFrom: string
+  status?: string
+  previewUrl?: string
+  restartError?: string
+}
