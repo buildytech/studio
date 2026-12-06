@@ -218,7 +218,7 @@ export type NetworkPolicy = {
 export type NetworkRuntime = {
   runtime: string
   label: string
-  /** false: this runtime cannot filter by host, `allowlist` stays closed for it (Pi). */
+  /** false: this runtime cannot filter by host, `allowlist` stays closed for it. */
   perHostFilter: boolean
 }
 

@@ -9,7 +9,7 @@ const answer = (): NetworkSettings => ({
   defaults,
   runtimes: [
     { runtime: "cursor-sdk", label: "Cursor", perHostFilter: true },
-    { runtime: "pi", label: "Pi", perHostFilter: false },
+    { runtime: "pi", label: "Pi", perHostFilter: true },
   ],
   ui8kitCli: "ui8kit@3.7.3",
   limits: { hosts: 64, packages: 200, fonts: 100 },
@@ -33,7 +33,7 @@ const settle = async () => {
 }
 
 describe("Project settings > Network & tools", () => {
-  test("allowlist needs a host; saving sends the lists; Pi is named as closed", async () => {
+  test("allowlist needs a host; saving sends the lists; Pi is not named as closed", async () => {
     const { render } = await import("solid-js/web")
     const Network = (await import("./project/Network")).default
     const host = document.createElement("div")
@@ -48,7 +48,7 @@ describe("Project settings > Network & tools", () => {
     await settle()
     expect(host.querySelector("[data-network-problem]")).not.toBeNull()
     expect(save().disabled).toBe(true)
-    expect(host.querySelector('[data-network-closed="pi"]')).not.toBeNull()
+    expect(host.querySelector('[data-network-closed="pi"]')).toBeNull()
     expect(host.querySelector('[data-network-closed="cursor-sdk"]')).toBeNull()
 
     const hosts = host.querySelector<HTMLTextAreaElement>('[data-network-list="hosts"]')!

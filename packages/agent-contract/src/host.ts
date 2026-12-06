@@ -149,7 +149,8 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
    * Network & tools of the project (the host's ADR 0015), applied at the start of every agent run (a change made while
    * the agent works counts from its next run):
    * - `mode`: `closed` (default; the agent's shell has no network), `allowlist` (only `hosts`, e.g. `registry.npmjs.org`
-   *   or `*.example.com`; a runtime without a per-host filter, `perHostFilter: false` (Pi), stays closed) or `open`.
+   *   or `*.example.com`; a runtime with `perHostFilter: true` — Cursor SDK and Pi — enforces the list; a runtime
+   *   without a per-host filter stays closed) or `open`.
    * - Host-side install tools, run by the host outside the sandbox with network, writing into the work folder; the agent
    *   calls them with `sh .vibechat/install.sh ...` in any mode: `tools.ui8kit` (`ui8kit add <items>` from the project's
    *   registry), `tools.bunAdd` (`bun add` of `packages`: exact names, `@scope/*` or `*`), `tools.fonts`

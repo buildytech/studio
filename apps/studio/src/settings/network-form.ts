@@ -79,7 +79,7 @@ export function checkDraft(
   return null
 }
 
-/** The agent runtimes for which allowlist mode stays closed (no per-host filter: Pi). */
+/** The agent runtimes for which allowlist mode stays closed (no per-host filter). */
 export function closedInAllowlist(runtimes: readonly NetworkRuntime[]): NetworkRuntime[] {
   return runtimes.filter((r) => !r.perHostFilter)
 }

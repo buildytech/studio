@@ -29,7 +29,8 @@ describe("network form", () => {
   })
 
   test("runtimes without a per-host filter", () => {
-    expect(closedInAllowlist([{ runtime: "cursor-sdk", label: "Cursor", perHostFilter: true }, { runtime: "pi", label: "Pi", perHostFilter: false }]).map((r) => r.runtime)).toEqual(["pi"])
+    expect(closedInAllowlist([{ runtime: "cursor-sdk", label: "Cursor", perHostFilter: true }, { runtime: "pi", label: "Pi", perHostFilter: true }]).map((r) => r.runtime)).toEqual([])
+    expect(closedInAllowlist([{ runtime: "cursor-sdk", label: "Cursor", perHostFilter: true }, { runtime: "other", label: "Other", perHostFilter: false }]).map((r) => r.runtime)).toEqual(["other"])
   })
 
   test("every mode and every network key has its words in EN and RU", () => {
