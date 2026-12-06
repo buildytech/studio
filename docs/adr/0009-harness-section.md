@@ -1,6 +1,6 @@
 # ADR 0009 — Harness: the agent's instruction files, by level, in their own section
 
-Status: accepted (2026-12-06)
+Status: superseded (2026-12-06) by vibechat-desktop ADR 0016 (the Harness section was removed; host notes live in the project tree, the Pi mapping stays in the host).
 
 ## Context
 

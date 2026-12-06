@@ -13,11 +13,6 @@ import {
   type DesktopProvisionInput,
   type HostCapabilities,
   type HostDiagnostics,
-  type HarnessFileContent,
-  type HarnessLevel,
-  type HarnessListing,
-  type HarnessPlan,
-  type HarnessSaveResult,
   type QueuedFollowUp,
   type ProjectArchiveCheck,
 } from "@buildy/agent-contract"
@@ -275,32 +270,7 @@ export class HttpHostClient {
       body: JSON.stringify(body),
     })
   }
-  /** Harness (vibechat-desktop ADR 0014): the agent's instruction files of a project, by level. */
-  readonly harness = (projectId: string) =>
-    this.request<HarnessListing>(`/projects/${encodeURIComponent(projectId)}/harness`)
-  readonly readHarnessFile = (projectId: string, filePath: string, level: HarnessLevel) =>
-    this.request<HarnessFileContent>(
-      `/projects/${encodeURIComponent(projectId)}/harness/file?path=${encodeURIComponent(filePath)}&level=${encodeURIComponent(level)}`,
-    )
-  readonly writeHarnessFile = (projectId: string, filePath: string, level: HarnessLevel, content: string) =>
-    this.request<HarnessSaveResult>(`/projects/${encodeURIComponent(projectId)}/harness/file`, {
-      method: "PUT",
-      body: JSON.stringify({ path: filePath, level, content }),
-    })
-  readonly moveHarnessFile = (projectId: string, filePath: string, from: HarnessLevel, to: HarnessLevel) =>
-    this.request<HarnessSaveResult>(`/projects/${encodeURIComponent(projectId)}/harness/level`, {
-      method: "POST",
-      body: JSON.stringify({ path: filePath, from, to }),
-    })
-  readonly deleteHarnessFile = (projectId: string, filePath: string, level: HarnessLevel) =>
-    this.request<{ ok: boolean }>(`/projects/${encodeURIComponent(projectId)}/harness/delete`, {
-      method: "POST",
-      body: JSON.stringify({ path: filePath, level }),
-    })
-  readonly harnessPlan = (projectId: string, runtime: string) =>
-    this.request<HarnessPlan>(
-      `/projects/${encodeURIComponent(projectId)}/harness/plan?runtime=${encodeURIComponent(runtime)}`,
-    )
+
   readonly agentCapabilities = (projectId: string) =>
     this.request<AgentCapabilities>(`/projects/${projectId}/agent/capabilities`)
   readonly agentSessions = (projectId: string) =>
@@ -384,7 +354,6 @@ export class HttpHostClient {
     this.request<ExportableChatBundle>(
       `/projects/${projectId}/agent/sessions/${sessionId}/export`,
     )
-  /** Product brief SPEC (buildy.brief.v1) — stack-agnostic rebuild contract. */
   readonly exportProjectBrief = (projectId: string) =>
     this.request<Record<string, unknown>>(`/projects/${projectId}/brief`)
   readonly importProjectBrief = (projectId: string, brief: unknown) =>
