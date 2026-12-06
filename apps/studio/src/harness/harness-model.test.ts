@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import type { HarnessEntry, HarnessLevelInfo } from "@buildy/agent-contract"
-import { displayName, groupByLevel, newFileContent, parseGlobsInput, parseRule, ruleMode, withRule } from "./harness-model"
+import { displayName, groupByLevel, missingNetworkPlaceholder, newFileContent, parseGlobsInput, parseRule, ruleMode, useNoteKey, withRule } from "./harness-model"
 
 const level = (id: string, available = true): HarnessLevelInfo => ({ id, inWorktree: id !== "system", inGit: id === "repo", inAgent: true, inArchive: id !== "system", available })
 const entry = (level: string, path: string, kind: HarnessEntry["kind"]): HarnessEntry => ({ level, path, kind, bytes: 1, uses: [] })
@@ -48,5 +48,12 @@ describe("harness model", () => {
     expect(newFileContent(".cursor/rules/x.mdc")).toContain("alwaysApply: false")
     expect(newFileContent(".cursor/skills/kit/SKILL.md")).toContain("name: kit")
     expect(newFileContent("NOTES.md")).toBe("")
+  })
+
+  test("host notes without {{network}} and the CLAUDE.md skip note", () => {
+    expect(missingNetworkPlaceholder("NOTES {{toolchain}}")).toBe(true)
+    expect(missingNetworkPlaceholder("x {{network}} y")).toBe(false)
+    expect(useNoteKey("skipped: AGENTS.md present")).toBe("note.claudeSkipped")
+    expect(useNoteKey("other")).toBeNull()
   })
 })

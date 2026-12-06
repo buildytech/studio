@@ -25,6 +25,11 @@ with `--no-skills` and nothing appended).
 - **One Markdown editor** (`editor/markdown/MarkdownDocEditor.tsx`): path, dirty mark, Edit / Preview, Save with
   Ctrl/Cmd+S, CodeMirror. Harness uses it; the Pages section is meant to reuse it.
 - Words in their own lazy catalog (`i18n/harness.{en,ru}.json`), so the entry bundle grows only by the panel schema.
+- The right column shows how each runtime gets the file. AGENTS.md has priority over CLAUDE.md for Pi: when both exist,
+  CLAUDE.md is skipped (`skipped: AGENTS.md present`). Cursor has no system prompt from the harness (host notes stay in
+  front of the message). If the host notes lack the `{{network}}` placeholder, a warning is shown; the host does not
+  inject it (vibechat-desktop ADR 0014 and 0015).
+
 
 ## Consequences
 

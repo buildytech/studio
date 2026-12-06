@@ -169,3 +169,13 @@ export function newFileContent(path: string): string {
   if (path.endsWith(".json")) return "{}\n"
   return ""
 }
+
+/** Whether the host notes lack the {{network}} placeholder (ADR 0015). The host does not inject it. */
+export function missingNetworkPlaceholder(src: string): boolean {
+  return !src.includes("{{network}}")
+}
+
+/** A known use.note from the host, translated when the catalog has it. */
+export function useNoteKey(note: string): "note.claudeSkipped" | null {
+  return note === "skipped: AGENTS.md present" ? "note.claudeSkipped" : null
+}

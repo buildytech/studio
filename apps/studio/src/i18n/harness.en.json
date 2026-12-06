@@ -35,7 +35,7 @@
     "meta.move": "Move",
     "meta.moving": "Moving…",
     "meta.default": "The host's default text. Saving makes it this project's own; delete it to go back to the default.",
-    "meta.placeholders": "Placeholders the host fills at run time: {toolchain} and {seed}. Comments are not sent.",
+    "meta.placeholders": "Placeholders the host fills at run time: {toolchain}, {seed} and {network}. Comments are not sent.",
     "meta.delete": "Delete",
     "meta.deleteConfirm": "Delete for good",
     "meta.reset": "Reset to default",
@@ -71,6 +71,9 @@
     "plan.system": "Appended to the system prompt",
     "plan.skills": "Skills",
     "plan.empty": "Nothing extra.",
-    "error.load": "Could not load the harness: {error}"
+    "error.load": "Could not load the harness: {error}",
+    "meta.networkMissing": "These notes have no {network} placeholder, so the project's Network & tools setting will not reach the agent. Add it if you want that note; the host will not inject it.",
+    "note.claudeSkipped": "skipped: AGENTS.md present",
+    "plan.system.cursor": "Cursor has no system prompt from the harness; host notes go in front of the message."
   }
 }

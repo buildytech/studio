@@ -11,7 +11,9 @@ import {
   newFileContent,
   parseGlobsInput,
   parseRule,
+  missingNetworkPlaceholder,
   ruleMode,
+  useNoteKey,
   withRule,
 } from "./harness-model"
 import "./harness.css"
@@ -321,7 +323,10 @@ export function HarnessView(props: HarnessViewProps): JSX.Element {
                   <Text class="harness-hint">{tharn("meta.default")}</Text>
                 </Show>
                 <Show when={kind() === "notes"}>
-                  <Text class="harness-hint">{tharn("meta.placeholders", { toolchain: "{{toolchain}}", seed: "{{seed-data}}" })}</Text>
+                  <Text class="harness-hint">{tharn("meta.placeholders", { toolchain: "{{toolchain}}", seed: "{{seed-data}}", network: "{{network}}" })}</Text>
+                  <Show when={missingNetworkPlaceholder(draft())}>
+                    <Text class="form-error">{tharn("meta.networkMissing", { network: "{{network}}" })}</Text>
+                  </Show>
                 </Show>
               </Box>
 
@@ -393,7 +398,7 @@ export function HarnessView(props: HarnessViewProps): JSX.Element {
                           <Text tag="span" class="harness-use-runtime">{tharn(`runtime.${u.runtime}` as HarnessKey)}</Text>
                           <Text tag="span">{useLine(u)}</Text>
                           <Show when={u.note}>
-                            <Text tag="span" class="harness-hint">{u.note}</Text>
+                            {(n) => <Text tag="span" class="harness-hint">{useNoteKey(n()) ? tharn(useNoteKey(n())!) : n()}</Text>}
                           </Show>
                         </Box>
                       )}
@@ -431,6 +436,9 @@ export function HarnessView(props: HarnessViewProps): JSX.Element {
                 <Show when={pl().prefix.trim()}>
                   <Text class="harness-hint">{tharn("plan.prefix")}</Text>
                   <Text tag="pre" class="harness-pre">{pl().prefix}</Text>
+                </Show>
+                <Show when={pl().runtime === "cursor-sdk"}>
+                  <Text class="harness-hint">{tharn("plan.system.cursor")}</Text>
                 </Show>
                 <Show when={pl().systemAppend.trim()}>
                   <Text class="harness-hint">{tharn("plan.system")}</Text>

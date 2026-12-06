@@ -15,6 +15,7 @@ function fakeHost() {
   const files = new Map<string, string>([
     ["system:.buildy/host-notes.md", "NOTES {{toolchain}}"],
     ["repo:AGENTS.md", "# Agents"],
+    ["repo:CLAUDE.md", "# Claude"],
     ["repo:.cursor/rules/03-svelte.mdc", RULE],
   ])
   const calls: string[] = []
@@ -26,7 +27,9 @@ function fakeHost() {
       path, level: level!, kind, bytes: files.get(key)!.length, default: kind === "notes" ? true : undefined,
       uses: kind === "rule"
         ? [{ runtime: "cursor-sdk", mode: "native" }, { runtime: "pi", mode: "skill", skill: "rule-03-svelte" }]
-        : [{ runtime: "cursor-sdk", mode: "native" }, { runtime: "pi", mode: "native" }],
+        : path === "CLAUDE.md"
+          ? [{ runtime: "cursor-sdk", mode: "native" }, { runtime: "pi", mode: "none", note: "skipped: AGENTS.md present" }]
+          : [{ runtime: "cursor-sdk", mode: "native" }, { runtime: "pi", mode: "native" }],
     }
   }
   const listing = (): HarnessListing => ({
@@ -54,7 +57,9 @@ function fakeHost() {
       return { ok: true, file: entry(`${to}:${path}`) }
     },
     deleteHarnessFile: async () => ({ ok: true }),
-    harnessPlan: async (_id: string, runtime: string) => ({ runtime, prefix: "", systemAppend: "NOTES", skillDirs: [], skills: [{ name: "rule-03-svelte", description: "Svelte", from: ".cursor/rules/03-svelte.mdc", level: "repo" }], files: [] }),
+    harnessPlan: async (_id: string, runtime: string) => runtime === "cursor-sdk"
+      ? { runtime, prefix: "NOTES", systemAppend: "", skillDirs: [], skills: [], files: [] }
+      : { runtime, prefix: "", systemAppend: "NOTES", skillDirs: [], skills: [{ name: "rule-03-svelte", description: "Svelte", from: ".cursor/rules/03-svelte.mdc", level: "repo" }], files: [] },
   } as unknown as HostClient
   return { client, files, calls }
 }
@@ -77,7 +82,7 @@ describe("HarnessView", () => {
     const heads = [...el.querySelectorAll(".harness-group-name")].map((n) => n.textContent)
     expect(heads).toEqual(["System", "Repository", "Private"])
     const names = [...el.querySelectorAll(".harness-file-name")].map((n) => n.textContent)
-    expect(names).toEqual([".buildy/host-notes.md", "AGENTS.md", "03-svelte.mdc"])
+    expect(names).toEqual([".buildy/host-notes.md", "AGENTS.md", "CLAUDE.md", "03-svelte.mdc"])
     dispose()
   })
 
@@ -101,6 +106,17 @@ describe("HarnessView", () => {
     dispose()
   })
 
+  test("warns when the host notes lack {{network}}, and shows that CLAUDE.md is skipped for Pi", async () => {
+    const { el, dispose } = await mount()
+    buttonByText(el, ".buildy/host-notes.md")!.click()
+    await tick()
+    expect(el.querySelector(".harness-meta")!.textContent).toContain("These notes have no {{network}} placeholder")
+    buttonByText(el, "CLAUDE.md")!.click()
+    await tick()
+    expect(el.querySelector(".harness-meta")!.textContent).toContain("skipped: AGENTS.md present")
+    dispose()
+  })
+
   test("moving a file to another level and the plan of a runtime", async () => {
     const { el, calls, dispose } = await mount()
     buttonByText(el, "AGENTS.md")!.click()
@@ -113,6 +129,15 @@ describe("HarnessView", () => {
     buttonByText(el, "Show")!.click()
     await tick()
     expect(el.querySelector(".harness-plan")!.textContent).toContain("rule-03-svelte")
+    const planSection = [...el.querySelectorAll(".harness-section")].find((n) => n.textContent?.includes("What the agent gets"))!
+    const sel = planSection.querySelector("select") as HTMLSelectElement
+    sel.value = "cursor-sdk"
+    sel.dispatchEvent(new Event("change", { bubbles: true }))
+    await tick()
+    buttonByText(el, "Show")!.click()
+    await tick()
+    expect(el.querySelector(".harness-plan")!.textContent).toContain("Cursor has no system prompt from the harness")
+    expect(el.querySelector(".harness-plan")!.textContent).not.toContain("Appended to the system prompt")
     dispose()
   })
 })
