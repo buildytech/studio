@@ -195,6 +195,25 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   { method: "POST", path: "/projects/:id/managed/tokens" },
   { method: "DELETE", path: "/projects/:id/managed/tokens/:token" },
   /**
+   * Managed mode, phase 7: the database's data. Dumps (a gzip tar: manifest, one CSV per table, the site's images; no
+   * sessions) kept in the project's `.vibechat/pg-backups`, the newest 5. 409 when the project is not managed; restore
+   * and reset also 409 while the agent works. Both dump what they replace first (`backup` in the answer) and restart
+   * the preview.
+   * - `GET managed/backups` -> `{ keep, backups: [{ id, reason, createdAt, bytes, rows, tables, media, migrations }] }`.
+   * - `POST managed/backups` -> 201 one of them (a dump now). `POST managed/backups/import` (body: a dump file,
+   *   `application/gzip`, at most 1 GB) -> 201 one of them (kept, not restored; 422 when it is not a dump).
+   * - `GET managed/backups/:backup/file` -> the dump file (attachment).
+   * - `POST managed/backups/:backup/restore` -> `{ ok, action, backup, restoredFrom, rows, restarted }`.
+   * - `POST managed/reset` -> `{ ok, action, backup, removed, restarted }`: the content emptied (the schema version,
+   *   the site's API tokens and admin accounts stay) and the starter's demo data seeded again.
+   */
+  { method: "GET", path: "/projects/:id/managed/backups" },
+  { method: "POST", path: "/projects/:id/managed/backups" },
+  { method: "POST", path: "/projects/:id/managed/backups/import" },
+  { method: "GET", path: "/projects/:id/managed/backups/:backup/file" },
+  { method: "POST", path: "/projects/:id/managed/backups/:backup/restore" },
+  { method: "POST", path: "/projects/:id/managed/reset" },
+  /**
    * Managed mode, phase 6: the content editor. The host calls the site's own `/api/v1` with a token of its own (the
    * Studio never holds one) and answers the site's JSON as is (errors also get `error`). Saves are revisions with
    * source `studio`, or `agent` with `?source=agent` (an accepted suggestion of the built-in agent). Last write wins

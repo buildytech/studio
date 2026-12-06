@@ -21,6 +21,8 @@ let tokens: ManagedToken[] = [
 ]
 const created: { name: string; scopes: string[]; days: number }[] = []
 const revoked: string[] = []
+let backups: { id: string; reason: string; createdAt: string; bytes: number; rows: number; tables: number; media: number; migrations: number }[] = []
+const dataActions: string[] = []
 const SECRET = "bty_bbbbbbbbbb_0123456789012345678901234567890123456789"
 
 // The section talks to the build's HostClient (src/api.ts): a fake with the three managed-mode routes.
@@ -55,6 +57,22 @@ mock.module("../api", () => ({
     revokeManagedToken: async (_id: string, tokenId: string) => {
       revoked.push(tokenId)
       tokens = tokens.map((t) => (t.id === tokenId ? { ...t, revoked_at: "2026-12-06T01:00:00Z" } : t))
+    },
+    managedBackups: async () => ({ keep: 5, backups: structuredClone(backups) }),
+    createManagedBackup: async () => {
+      const b = { id: `pg-20261207-0100${backups.length}0-manual`, reason: "manual", createdAt: "2026-12-07T01:00:00Z", bytes: 2048, rows: 12, tables: 9, media: 1, migrations: 30 }
+      backups = [b, ...backups]
+      return b
+    },
+    importManagedBackup: async () => backups[0],
+    managedBackupUrl: (_id: string, b: string) => `/runtime/v1/projects/p/managed/backups/${b}/file`,
+    restoreManagedBackup: async (_id: string, b: string) => {
+      dataActions.push("restore " + b)
+      return { ok: true, action: "restore", backup: { ...backups[0]!, id: "pg-20261207-020000-before-restore" }, restoredFrom: b, rows: 12, restarted: true }
+    },
+    resetManagedData: async () => {
+      dataActions.push("reset")
+      return { ok: true, action: "reset", backup: { ...backups[0]!, id: "pg-20261207-030000-reset" }, removed: 40, restarted: true }
     },
     rollbackManaged: async () => {
       rollbacks++
@@ -100,6 +118,27 @@ describe("Project settings > Managed mode", () => {
     expect(switches).toEqual(["ru"])
     expect(host.querySelector('[data-managed-state="on"]')).not.toBeNull()
     expect(host.querySelector<HTMLAnchorElement>("[data-managed-api]")!.textContent).toBe("https://preview.test/api/v1")
+
+    // Data (phase 7): dump now, restore after a confirm, reset only with consent.
+    for (let i = 0; i < 8 && !host.querySelector("[data-managed-data]"); i++) await tick()
+    host.querySelector<HTMLButtonElement>("[data-managed-backup]")!.click()
+    await settle()
+    const id = backups[0]!.id
+    expect(host.querySelector(`[data-managed-backup-id="${id}"]`)).not.toBeNull()
+    host.querySelector<HTMLButtonElement>(`[data-managed-restore="${id}"]`)!.click()
+    await settle()
+    host.querySelector<HTMLButtonElement>("[data-managed-restore-confirm]")!.click()
+    await settle()
+    expect(dataActions).toEqual(["restore " + id])
+    expect(host.querySelector("[data-managed-data-notice]")!.textContent).toContain("pg-20261207-020000-before-restore")
+    const reset = () => host.querySelector<HTMLButtonElement>("[data-managed-reset]")!
+    expect(reset().disabled).toBe(true)
+    host.querySelector<HTMLInputElement>("[data-managed-agree-reset]")!.click()
+    await settle()
+    reset().click()
+    await settle()
+    expect(dataActions).toEqual(["restore " + id, "reset"])
+    expect(host.querySelector("[data-managed-data-notice]")!.textContent).toContain("pg-20261207-030000-reset")
 
     const rb = () => host.querySelector<HTMLButtonElement>("[data-managed-rollback]")!
     expect(rb().disabled).toBe(true)

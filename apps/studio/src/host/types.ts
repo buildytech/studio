@@ -374,3 +374,26 @@ export type ContentGraphNode = {
 }
 export type ContentGraphEdge = { source: string; target: string; kind: "parent" | "type" | "menu" | "category" | "tag" | "link" | string }
 export type ContentGraph = { nodes: ContentGraphNode[]; edges: ContentGraphEdge[]; stats?: Record<string, number> }
+
+/** A dump of a managed project's database (phase 7). */
+export type ManagedBackup = {
+  id: string
+  reason: string
+  createdAt: string
+  bytes: number
+  rows: number
+  tables: number
+  media: number
+  migrations: number
+  lastMigration?: string
+}
+export type ManagedDataResult = {
+  ok: boolean
+  action: "restore" | "reset"
+  backup: ManagedBackup
+  restoredFrom?: string
+  rows?: number
+  removed?: number
+  restarted?: boolean
+  restartError?: string
+}

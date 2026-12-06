@@ -82,6 +82,11 @@ async function exercise(h: HostClient): Promise<void> {
   await h.contentMedia("p1")
   await h.contentTerms("p1", "category")
   await h.contentGraph("p1")
+  await h.managedBackups("p1")
+  await h.createManagedBackup("p1")
+  await h.importManagedBackup("p1", new Blob(["x"]))
+  await h.restoreManagedBackup("p1", "pg-20261207-010000-manual")
+  await h.resetManagedData("p1")
   await h.uploadContentMedia("p1", { filename: "a.png", data: "AAAA" })
   await h.putContentDraft("p1", "s1", "01E", { title: "", excerpt: "", cover: "", content: "", media: [] })
   await h.contentDraft("p1", "s1", "01E")
@@ -124,6 +129,7 @@ describe("HostClient ↔ host seam contract (docs/adr/0002)", () => {
     await exercise(h)
     // Downloads the browser fetches by URL (no JSON call): the report bundle.
     calls.push({ method: "GET", url: h.hostDiagnosticsReportUrl() })
+    calls.push({ method: "GET", url: h.managedBackupUrl("p1", "pg-20261207-010000-manual") })
     // Images the editor shows by URL.
     calls.push({ method: "GET", url: h.contentMediaBase("p1") + "01abcdefghij.png" })
     const unmatched = calls.filter((c) => !matchRoute(c)).map((c) => `${c.method} ${c.url}`)

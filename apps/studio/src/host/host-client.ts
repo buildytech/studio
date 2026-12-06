@@ -30,6 +30,8 @@ import type {
   AgentTranscriptMessage,
   CursorAccount,
   FollowUpQueue,
+  ManagedBackup,
+  ManagedDataResult,
   ManagedIssuedToken,
   ManagedRollback,
   ManagedStatus,
@@ -257,6 +259,25 @@ export class HttpHostClient {
       method: "POST",
       body: JSON.stringify(locale ? { locale } : {}),
     })
+  readonly managedBackups = (id: string) =>
+    this.request<{ keep: number; backups: ManagedBackup[] }>(`/projects/${encodeURIComponent(id)}/managed/backups`)
+  readonly createManagedBackup = (id: string) =>
+    this.request<ManagedBackup>(`/projects/${encodeURIComponent(id)}/managed/backups`, { method: "POST", body: "{}" })
+  readonly importManagedBackup = (id: string, file: Blob) =>
+    this.request<ManagedBackup>(`/projects/${encodeURIComponent(id)}/managed/backups/import`, {
+      method: "POST",
+      body: file,
+      headers: { "Content-Type": "application/gzip" },
+    })
+  readonly managedBackupUrl = (id: string, backup: string) =>
+    `${this.baseUrl}/projects/${encodeURIComponent(id)}/managed/backups/${encodeURIComponent(backup)}/file`
+  readonly restoreManagedBackup = (id: string, backup: string) =>
+    this.request<ManagedDataResult>(`/projects/${encodeURIComponent(id)}/managed/backups/${encodeURIComponent(backup)}/restore`, {
+      method: "POST",
+      body: "{}",
+    })
+  readonly resetManagedData = (id: string) =>
+    this.request<ManagedDataResult>(`/projects/${encodeURIComponent(id)}/managed/reset`, { method: "POST", body: "{}" })
   readonly rollbackManaged = (id: string) =>
     this.request<ManagedRollback>(`/projects/${encodeURIComponent(id)}/managed/rollback`, { method: "POST", body: "{}" })
   /** The site's API tokens (managed projects): list, issue (the secret is answered once), revoke. */
