@@ -7,7 +7,7 @@ import { Box, Button, Checkbox, Label, Radio, Text, Textarea } from "../../primi
 import { MODE_HINT, MODE_LABEL, NETWORK_MODES, checkDraft, closedInAllowlist, sameDraft, toDraft, toPolicy, type NetworkDraft } from "../network-form"
 
 /**
- * Project settings, Network & tools (the host's ADR 0014): the network of the agent's shell (closed, allowlist, open)
+ * Project settings, Network & tools (the host's ADR 0015): the network of the agent's shell (closed, allowlist, open)
  * and the install tools the host runs for the agent outside its sandbox (ui8kit add, bun add of allowlisted packages,
  * @fontsource fonts). Kept per project by the host; applies from the agent's next run.
  */

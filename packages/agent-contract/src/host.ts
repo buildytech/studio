@@ -146,7 +146,7 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   { method: "POST", path: "/projects/:id/preview-data/reset" },
   { method: "POST", path: "/projects/:id/preview-data/restore" },
   /**
-   * Network & tools of the project (the host's ADR 0014), applied at the start of every agent run (a change made while
+   * Network & tools of the project (the host's ADR 0015), applied at the start of every agent run (a change made while
    * the agent works counts from its next run):
    * - `mode`: `closed` (default; the agent's shell has no network), `allowlist` (only `hosts`, e.g. `registry.npmjs.org`
    *   or `*.example.com`; a runtime without a per-host filter, `perHostFilter: false` (Pi), stays closed) or `open`.

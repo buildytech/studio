@@ -192,7 +192,7 @@ export type PreviewDataResult = {
   build?: PreviewBuild
 }
 
-/** Network & tools of a project (GET/PUT /projects/:id/network, the host's ADR 0014). */
+/** Network & tools of a project (GET/PUT /projects/:id/network, the host's ADR 0015). */
 export type NetworkMode = "closed" | "allowlist" | "open"
 
 export type NetworkTools = {

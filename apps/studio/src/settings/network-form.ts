@@ -2,7 +2,7 @@ import type { NetworkMode, NetworkPolicy, NetworkRuntime } from "../host/types"
 import type { SettingsKey } from "../i18n/settings"
 
 /**
- * Project settings, Network & tools (the host's ADR 0014): the form's draft and its checks. The host normalizes and
+ * Project settings, Network & tools (the host's ADR 0015): the form's draft and its checks. The host normalizes and
  * validates again (PUT /projects/:id/network answers 400 with the reason); this only keeps the obvious mistakes local.
  */
 export const NETWORK_MODES: readonly NetworkMode[] = ["closed", "allowlist", "open"]
