@@ -191,3 +191,42 @@ export type PreviewDataResult = {
   previewUrl?: string
   build?: PreviewBuild
 }
+
+/** Network & tools of a project (GET/PUT /projects/:id/network, the host's ADR 0014). */
+export type NetworkMode = "closed" | "allowlist" | "open"
+
+export type NetworkTools = {
+  /** `ui8kit add <items>` from the project's registry. */
+  ui8kit: boolean
+  /** `bun add` of the packages on `packages`. */
+  bunAdd: boolean
+  /** `@fontsource` families on `fonts`. */
+  fonts: boolean
+}
+
+export type NetworkPolicy = {
+  mode: NetworkMode
+  /** Hosts the agent's shell may reach in `allowlist` mode (`registry.npmjs.org`, `*.example.com`). */
+  hosts: string[]
+  /** Packages `bun add` may install: exact names, `@scope/*` or `*`. */
+  packages: string[]
+  /** @fontsource families (`ibm-plex-sans`), `*` = any. */
+  fonts: string[]
+  tools: NetworkTools
+}
+
+export type NetworkRuntime = {
+  runtime: string
+  label: string
+  /** false: this runtime cannot filter by host, `allowlist` stays closed for it (Pi). */
+  perHostFilter: boolean
+}
+
+export type NetworkSettings = {
+  policy: NetworkPolicy
+  defaults: NetworkPolicy
+  runtimes: NetworkRuntime[]
+  /** The ui8kit CLI the host runs (`ui8kit@3.7.3`). */
+  ui8kitCli: string
+  limits: { hosts: number; packages: number; fonts: number }
+}

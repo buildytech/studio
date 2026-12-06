@@ -65,6 +65,8 @@ async function exercise(h: HostClient): Promise<void> {
   await h.previewGrant("p1")
   await h.previewData("p1")
   await h.resetPreviewData("p1")
+  await h.network("p1")
+  await h.putNetwork("p1", { mode: "closed", hosts: [], packages: [], fonts: ["*"], tools: { ui8kit: true, bunAdd: true, fonts: true } })
   await h.restorePreviewData("p1")
   await h.restorePreviewData("p1", "20261206-010000-000")
   await h.listProjectFiles("p1")

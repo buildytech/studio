@@ -4,13 +4,14 @@
  */
 import { For, type JSX } from "solid-js"
 import { Dynamic } from "solid-js/web"
-import { ArrowLeft, Bot, Check, Info, Monitor, Moon, Palette, Search, Server, SlidersHorizontal, Sun, User, type IconNode } from "lucide"
+import { ArrowLeft, Bot, Check, Globe, Info, Monitor, Moon, Palette, Search, Server, SlidersHorizontal, Sun, User, type IconNode } from "lucide"
 import { LucideIcon as Frame } from "../compose"
 
 const GLYPHS = {
   "arrow-left": ArrowLeft,
   bot: Bot,
   check: Check,
+  globe: Globe,
   info: Info,
   monitor: Monitor,
   moon: Moon,

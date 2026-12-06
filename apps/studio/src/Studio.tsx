@@ -298,6 +298,19 @@ export function Studio(props: { user: User }): JSX.Element {
                 >
                   {t("nav.settings")}
                 </A>
+                <Show when={project()}>
+                  {(p) => (
+                    <A
+                      class="studio-account-item"
+                      href={`/p/${encodeURIComponent(p().id)}/settings`}
+                      role="menuitem"
+                      data-project-settings
+                      onClick={() => setAccountMenuOpen(false)}
+                    >
+                      {t("studio.projectSettings")}
+                    </A>
+                  )}
+                </Show>
                 <Box role="group" aria-labelledby="studio-theme-label">
                   <Text tag="span" id="studio-theme-label" class="studio-account-heading">{t("theme.label")}</Text>
                   <For each={THEME_ITEMS}>

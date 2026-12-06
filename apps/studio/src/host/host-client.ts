@@ -28,6 +28,8 @@ import type {
   AgentTranscriptMessage,
   CursorAccount,
   FollowUpQueue,
+  NetworkPolicy,
+  NetworkSettings,
   PreviewDataInfo,
   PreviewDataResult,
   PreviewStatusInfo,
@@ -232,6 +234,10 @@ export class HttpHostClient {
       method: "POST",
       body: JSON.stringify(backupId ? { backupId } : {}),
     })
+  /** Network & tools of the project: the agent shell's network and the host-side install tools (counts from the next run). */
+  readonly network = (id: string) => this.request<NetworkSettings>(`/projects/${encodeURIComponent(id)}/network`)
+  readonly putNetwork = (id: string, policy: NetworkPolicy) =>
+    this.request<NetworkSettings>(`/projects/${encodeURIComponent(id)}/network`, { method: "PUT", body: JSON.stringify(policy) })
   /** Nested workspace tree for Studio Editor. */
   readonly listProjectFiles = (projectId: string) =>
     this.request<{ tree: WorkspaceTreeNode[] }>(

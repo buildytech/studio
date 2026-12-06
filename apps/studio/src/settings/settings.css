@@ -256,3 +256,23 @@
   user-select: text;
   word-break: break-word;
 }
+
+/* Project settings, Network & tools: a radio with its hint, list fields (one entry per line). */
+.settings-option {
+  display: grid;
+  gap: 0.15rem;
+  margin-block: 0.35rem;
+}
+.settings-option > .settings-card-sub {
+  padding-inline-start: 1.6rem;
+}
+.settings-field {
+  display: grid;
+  gap: 0.35rem;
+  margin-block: 0.5rem;
+}
+.settings-list {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  min-block-size: 5rem;
+  resize: vertical;
+}

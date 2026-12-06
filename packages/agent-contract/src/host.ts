@@ -145,6 +145,23 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   { method: "GET", path: "/projects/:id/preview-data" },
   { method: "POST", path: "/projects/:id/preview-data/reset" },
   { method: "POST", path: "/projects/:id/preview-data/restore" },
+  /**
+   * Network & tools of the project (the host's ADR 0014), applied at the start of every agent run (a change made while
+   * the agent works counts from its next run):
+   * - `mode`: `closed` (default; the agent's shell has no network), `allowlist` (only `hosts`, e.g. `registry.npmjs.org`
+   *   or `*.example.com`; a runtime without a per-host filter, `perHostFilter: false` (Pi), stays closed) or `open`.
+   * - Host-side install tools, run by the host outside the sandbox with network, writing into the work folder; the agent
+   *   calls them with `sh .vibechat/install.sh ...` in any mode: `tools.ui8kit` (`ui8kit add <items>` from the project's
+   *   registry), `tools.bunAdd` (`bun add` of `packages`: exact names, `@scope/*` or `*`), `tools.fonts`
+   *   (`@fontsource` families in `fonts`, `*` = any).
+   * - `GET network` -> `{ policy, defaults, runtimes: [{ runtime, label, perHostFilter }], ui8kitCli, limits: { hosts,
+   *   packages, fonts } }`.
+   * - `PUT network` `{ mode, hosts, packages, fonts, tools: { ui8kit, bunAdd, fonts } }` -> the same, with the saved
+   *   (normalized: trimmed, lower case, sorted, deduplicated) policy. Errors: 400 invalid value / allowlist without a
+   *   host / over a limit, 404 no such project.
+   */
+  { method: "GET", path: "/projects/:id/network" },
+  { method: "PUT", path: "/projects/:id/network" },
   { method: "GET", path: "/projects/:id/files" },
   { method: "GET", path: "/projects/:id/file" },
   { method: "PUT", path: "/projects/:id/file" },

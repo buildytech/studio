@@ -19,6 +19,8 @@ initTheme()
 
 // Settings (ADR 0007): its own chunk with its dictionary, icons and styles; /settings/<section> deep-links a section.
 const SettingsPage = lazy(() => import("./settings/SettingsPage"))
+// Project settings (/p/:id/settings/<section>): per-project values the host keeps (Network & tools), same chunk family.
+const ProjectSettingsPage = lazy(() => import("./settings/ProjectSettingsPage"))
 
 /**
  * Single-user desktop Studio (docs/adr/0002): no login, no tenants. The host
@@ -38,6 +40,7 @@ function App() {
           <Router>
             <Route path="/" component={() => <Projects user={user} />} />
             <Route path="/p/:id" component={() => <Studio user={user} />} />
+            <Route path="/p/:id/settings/:section?" component={ProjectSettingsPage} />
             <Route path="/settings/:section?" component={SettingsPage} />
           </Router>
         }

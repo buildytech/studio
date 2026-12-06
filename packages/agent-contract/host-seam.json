@@ -91,6 +91,14 @@
     },
     {
       "method": "GET",
+      "path": "/projects/:id/network"
+    },
+    {
+      "method": "PUT",
+      "path": "/projects/:id/network"
+    },
+    {
+      "method": "GET",
       "path": "/projects/:id/files"
     },
     {
