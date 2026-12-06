@@ -1,0 +1,205 @@
+/* Harness section (vibechat-desktop ADR 0014): list | document | metadata. */
+.harness {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(170px, 22%) minmax(0, 1fr) minmax(220px, 27%);
+  height: 100%;
+  min-height: 0;
+  flex: 1;
+}
+.harness-list,
+.harness-meta {
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  background: var(--bg-elevated);
+  font-size: 0.75rem;
+}
+.harness-list {
+  border-right: 1px solid var(--border);
+  padding: 0.5rem 0;
+}
+.harness-meta {
+  border-left: 1px solid var(--border);
+  padding: 0.5rem 0.65rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.harness-doc {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.harness-lead {
+  margin: 0 0.6rem 0.5rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+.harness-group {
+  margin-bottom: 0.5rem;
+}
+.harness-group.is-unavailable {
+  opacity: 0.6;
+}
+.harness-group-head {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.harness-group-empty {
+  padding: 0.15rem 0.6rem;
+  color: var(--text-muted);
+}
+.harness-files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.harness-file {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  padding: 0.25rem 0.6rem;
+  cursor: pointer;
+}
+.harness-file:hover {
+  background: var(--panel-muted);
+}
+.harness-file.selected {
+  background: color-mix(in srgb, var(--brand) 14%, transparent);
+  color: var(--brand);
+}
+.harness-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+.harness-file-kind {
+  flex-shrink: 0;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+}
+.harness-badge {
+  font-size: 0.65rem;
+  padding: 0.05rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--text-muted);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.harness-new {
+  margin: 0.75rem 0.6rem 0;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.harness-new-row {
+  display: flex;
+  gap: 0.35rem;
+  align-items: center;
+}
+.harness-new-row .input {
+  flex: 1;
+  min-width: 0;
+}
+.harness-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.harness-check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.harness-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.harness-section-title {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+.harness-path {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  word-break: break-all;
+}
+.harness-hint {
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+.harness-levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+}
+.harness-uses {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+.harness-use {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+.harness-use-runtime {
+  font-weight: 600;
+}
+.harness-use[data-mode="none"] {
+  color: var(--text-muted);
+}
+.harness-actions {
+  flex-direction: row;
+}
+.harness-pre {
+  margin: 0;
+  max-height: 16rem;
+  overflow: auto;
+  padding: 0.4rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 0.68rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+@container (max-width: 760px) {
+  .harness {
+    grid-template-columns: minmax(150px, 34%) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 38%);
+  }
+  .harness-list {
+    grid-row: 1 / span 2;
+  }
+  .harness-meta {
+    border-left: 0;
+    border-top: 1px solid var(--border);
+  }
+}

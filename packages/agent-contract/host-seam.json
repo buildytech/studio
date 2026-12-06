@@ -119,6 +119,30 @@
     },
     {
       "method": "GET",
+      "path": "/projects/:id/harness"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/:id/harness/file"
+    },
+    {
+      "method": "PUT",
+      "path": "/projects/:id/harness/file"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/harness/level"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/harness/delete"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/:id/harness/plan"
+    },
+    {
+      "method": "GET",
       "path": "/projects/:id/brief"
     },
     {

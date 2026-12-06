@@ -163,6 +163,30 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   { method: "POST", path: "/projects/:id/fs/rename" },
   { method: "POST", path: "/projects/:id/fs/copy" },
   { method: "POST", path: "/projects/:id/fs/delete" },
+  /**
+   * Harness (vibechat-desktop ADR 0014): the files that shape what the coding agent is told, each at one level
+   * (`HarnessLevel`): `repo` committed in the project, `private` in the project but gitignored by a host-managed block,
+   * `system` kept by the host outside the project and given to the agent at run time. The host maps the one source onto
+   * every runtime (Cursor SDK reads the project files itself and gets the system ones in front of the message; Pi gets
+   * the always rules and the host notes in its system prompt and the glob rules as skills). Paths are harness paths
+   * (AGENTS.md, CLAUDE.md, a root `*.md`, `.cursor/rules/**\/*.mdc`, `.cursor/skills/<name>/SKILL.md`, `.buildy/*`).
+   * - `GET harness` -> `HarnessListing`.
+   * - `GET harness/file?path=&level=` -> `HarnessFileContent`.
+   * - `PUT harness/file` `{ path, level, content }` -> `HarnessSaveResult`: `repo` writes the file and commits it
+   *   ("Harness: <path>", `commit`), `private` writes it and keeps it out of git, `system` stores it host-side. A new
+   *   path creates the file.
+   * - `POST harness/level` `{ path, from, to }` -> `HarnessSaveResult`: move a file to another level.
+   * - `POST harness/delete` `{ path, level }` -> `{ ok }`: delete it (the host notes go back to their default).
+   * - `GET harness/plan?runtime=` -> `HarnessPlan`: what that runtime gets for the next run.
+   * Errors: 400 not a harness path or level, 404 no such file, 409 the agent is working / the target level has the
+   * file already, 413 too large, 422 a brief that is not JSON.
+   */
+  { method: "GET", path: "/projects/:id/harness" },
+  { method: "GET", path: "/projects/:id/harness/file" },
+  { method: "PUT", path: "/projects/:id/harness/file" },
+  { method: "POST", path: "/projects/:id/harness/level" },
+  { method: "POST", path: "/projects/:id/harness/delete" },
+  { method: "GET", path: "/projects/:id/harness/plan" },
   { method: "GET", path: "/projects/:id/brief" },
   { method: "PUT", path: "/projects/:id/brief" },
   /**
@@ -219,6 +243,87 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   { method: "GET", path: "/host/diagnostics/doctor" },
   { method: "GET", path: "/host/diagnostics/report" },
 ]
+
+/**
+ * Harness levels. A later level (a cursorignore-like `manual` folder: in the ZIP export, hidden from git and the
+ * agent) is one more entry the host lists with `available: false` until it serves it.
+ */
+export const HarnessLevelSchema = z.string().min(1)
+export type HarnessLevel = "repo" | "private" | "system" | (string & {})
+
+export const HarnessLevelInfoSchema = z.object({
+  id: HarnessLevelSchema,
+  inWorktree: z.boolean(),
+  inGit: z.boolean(),
+  inAgent: z.boolean(),
+  inArchive: z.boolean(),
+  available: z.boolean(),
+})
+export type HarnessLevelInfo = z.infer<typeof HarnessLevelInfoSchema>
+
+export const HarnessKindSchema = z.enum(["agents", "rule", "skill", "brief", "notes", "doc"])
+export type HarnessKind = z.infer<typeof HarnessKindSchema>
+
+/** How one runtime gets one file: `native` (reads the project file), `prompt` (in front of the message), `system`
+ * (appended to its system prompt), `skill` (loaded by description), `file` (readable, nothing loads it), `none`. */
+export const HarnessUseSchema = z.object({
+  runtime: z.string().min(1),
+  mode: z.enum(["native", "prompt", "system", "skill", "file", "none"]),
+  skill: z.string().optional(),
+  path: z.string().optional(),
+  note: z.string().optional(),
+})
+export type HarnessUse = z.infer<typeof HarnessUseSchema>
+
+export const HarnessRuleSchema = z.object({
+  description: z.string(),
+  globs: z.array(z.string()),
+  alwaysApply: z.boolean(),
+})
+export type HarnessRule = z.infer<typeof HarnessRuleSchema>
+
+export const HarnessEntrySchema = z.object({
+  path: z.string().min(1),
+  level: HarnessLevelSchema,
+  kind: HarnessKindSchema,
+  bytes: z.number().int().nonnegative(),
+  /** The host notes before they were edited: the host's default text. */
+  default: z.boolean().optional(),
+  rule: HarnessRuleSchema.optional(),
+  skill: z.object({ name: z.string(), description: z.string() }).optional(),
+  uses: z.array(HarnessUseSchema),
+})
+export type HarnessEntry = z.infer<typeof HarnessEntrySchema>
+
+export const HarnessListingSchema = z.object({
+  levels: z.array(HarnessLevelInfoSchema),
+  runtimes: z.array(z.string()),
+  files: z.array(HarnessEntrySchema),
+  /** Paths a new file may take (patterns, for the Studio's hint). */
+  allowed: z.array(z.string()),
+})
+export type HarnessListing = z.infer<typeof HarnessListingSchema>
+
+export const HarnessFileContentSchema = HarnessEntrySchema.extend({ content: z.string() })
+export type HarnessFileContent = z.infer<typeof HarnessFileContentSchema>
+
+export const HarnessSaveResultSchema = z.object({
+  ok: z.boolean(),
+  file: HarnessEntrySchema,
+  /** The commit of a repo-level change (short hash), when one was made. */
+  commit: z.string().optional(),
+})
+export type HarnessSaveResult = z.infer<typeof HarnessSaveResultSchema>
+
+export const HarnessPlanSchema = z.object({
+  runtime: z.string().min(1),
+  prefix: z.string(),
+  systemAppend: z.string(),
+  skillDirs: z.array(z.string()),
+  skills: z.array(z.object({ name: z.string(), description: z.string(), from: z.string(), level: HarnessLevelSchema })),
+  files: z.array(z.object({ path: z.string(), bytes: z.number().int().nonnegative() })),
+})
+export type HarnessPlan = z.infer<typeof HarnessPlanSchema>
 
 /** `GET /host/diagnostics/logs` and `/host/diagnostics/doctor`. Secrets are redacted by the host. */
 export const HostDiagnosticsSchema = z.object({
