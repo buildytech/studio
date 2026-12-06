@@ -81,6 +81,7 @@ async function exercise(h: HostClient): Promise<void> {
   await h.contentRevisions("p1", "01E")
   await h.contentMedia("p1")
   await h.contentTerms("p1", "category")
+  await h.contentGraph("p1")
   await h.uploadContentMedia("p1", { filename: "a.png", data: "AAAA" })
   await h.putContentDraft("p1", "s1", "01E", { title: "", excerpt: "", cover: "", content: "", media: [] })
   await h.contentDraft("p1", "s1", "01E")

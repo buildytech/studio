@@ -357,3 +357,20 @@ export type ContentMedia = { id: string; url: string; mime: string; size: number
 
 /** An article as the built-in agent edits it (a file in its chat's work folder). */
 export type ContentDraft = { title: string; excerpt: string; cover: string; content: string }
+
+/** The site graph (GET managed/graph, managed mode phase 5). */
+export type ContentGraphNode = {
+  id: string
+  type: "route" | "type" | "entry" | "term"
+  label: string
+  kind?: string
+  url?: string
+  status?: string
+  title?: string
+  excerpt?: string
+  cover?: string
+  updated_at?: string
+  entry_id?: string
+}
+export type ContentGraphEdge = { source: string; target: string; kind: "parent" | "type" | "menu" | "category" | "tag" | "link" | string }
+export type ContentGraph = { nodes: ContentGraphNode[]; edges: ContentGraphEdge[]; stats?: Record<string, number> }

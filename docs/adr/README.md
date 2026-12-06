@@ -13,5 +13,6 @@
 | [0009](0009-harness-section.md) | Harness: the agent's instruction files, by level, in their own section | superseded |
 | [0010](0010-project-menu-contributions.md) | Project toolbar menu as feature contributions | accepted |
 | [0011](0011-content-editor.md) | Content editor for managed sites: EditorY, agent panel, suggestions | accepted |
+| [0012](0012-site-graph.md) | Site graph for managed sites: graphology, ForceAtlas2 in a worker, Solid SVG | accepted |
 
 Format: context, decision, consequences. A decision changes only by a new ADR that supersedes the old one.

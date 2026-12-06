@@ -5,7 +5,7 @@
  */
 import { For, type JSX } from "solid-js"
 import { Dynamic } from "solid-js/web"
-import { ChevronDown, Copy, Database, Download, FilePlus, FolderPlus, Globe, Pencil, Trash2, FilePen, FileText, LoaderCircle, Monitor, Search, SlidersHorizontal, Terminal, Wrench, ChevronLeft, ChevronRight, Ellipsis, ExternalLink, PanelLeftClose, PanelLeftOpen, Play, RotateCw, Paperclip, Plus, Square, Upload, X, type IconNode } from "lucide"
+import { ChevronDown, Copy, Database, Download, FilePlus, FolderPlus, Globe, Pencil, Trash2, FilePen, FileText, LoaderCircle, Monitor, Search, Share2, SlidersHorizontal, Terminal, Wrench, ChevronLeft, ChevronRight, Ellipsis, ExternalLink, PanelLeftClose, PanelLeftOpen, Play, RotateCw, Paperclip, Plus, Square, Upload, X, type IconNode } from "lucide"
 import { LucideIcon as Frame } from "../compose"
 
 const GLYPHS = {
@@ -34,6 +34,7 @@ const GLYPHS = {
   plus: Plus,
   refresh: RotateCw,
   search: Search,
+  share: Share2,
   sliders: SlidersHorizontal,
   stop: Square,
   terminal: Terminal,

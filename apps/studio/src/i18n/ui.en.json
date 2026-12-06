@@ -276,6 +276,7 @@
     "update.serverOld": "The server speaks protocol {server}, this app needs a newer one. The server updates itself daily from official releases; to update now, run sudo vibechat-server update on the server.",
     "update.title": "Update needed",
     "update.useLocal": "Disconnect meanwhile",
-    "studio.projectContent": "Content"
+    "studio.projectContent": "Content",
+    "studio.projectGraph": "Graph"
   }
 }

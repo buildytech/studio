@@ -151,6 +151,10 @@
     },
     {
       "method": "GET",
+      "path": "/projects/:id/managed/graph"
+    },
+    {
+      "method": "GET",
       "path": "/projects/:id/managed/media"
     },
     {

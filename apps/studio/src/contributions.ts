@@ -8,3 +8,4 @@
  */
 import "./settings/project/contribute"
 import "./content/contribute"
+import "./graph/contribute"

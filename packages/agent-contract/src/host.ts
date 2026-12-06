@@ -203,6 +203,8 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
    * - `GET|PUT|DELETE managed/entries/:entry` -> entry (with `version`) / 204.
    * - `GET managed/entries/:entry/revisions` -> revision list, newest first.
    * - `GET managed/terms?taxonomy` -> term list.
+   * - `GET managed/graph` -> `{ nodes, edges, stats }`: the site graph (phase 5, `graph:read`; a Studio token from
+   *   before is reissued once on 403).
    * - `GET managed/media?q` -> `{ data: [{ id, url, mime, size, alt, markdown }] }`; `POST managed/media`
    *   `{ filename, data (base64), alt }` -> 201 one of them (PNG, JPEG, WebP; at most 5 MB).
    * - `GET managed/media/:file` -> the image bytes (`url` is `/media/<file>` on the site).
@@ -217,6 +219,7 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   { method: "DELETE", path: "/projects/:id/managed/entries/:entry" },
   { method: "GET", path: "/projects/:id/managed/entries/:entry/revisions" },
   { method: "GET", path: "/projects/:id/managed/terms" },
+  { method: "GET", path: "/projects/:id/managed/graph" },
   { method: "GET", path: "/projects/:id/managed/media" },
   { method: "POST", path: "/projects/:id/managed/media" },
   { method: "GET", path: "/projects/:id/managed/media/:file" },

@@ -1,0 +1,48 @@
+/* Site graph (ADR 0012): canvas | side panel. Tokens only, 8 + 4 px spacing; loads with the lazy route. */
+.graph-screen { display: flex; flex-direction: column; height: 100vh; background: var(--bg); }
+.graph-layout { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem); }
+.graph-stage { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.graph-tools { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; padding: 0.5rem 1rem; border-bottom: 1px solid var(--border); }
+.graph-tools .btn, .graph-actions .btn { display: inline-flex; align-items: center; gap: 0.25rem; }
+.graph-svg { flex: 1; width: 100%; min-height: 0; touch-action: none; cursor: grab; user-select: none; }
+.graph-svg:active { cursor: grabbing; }
+.graph-edge { stroke: var(--border); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.graph-edge[data-kind="menu"] { stroke: var(--chart-2); stroke-width: 1.5; }
+.graph-edge[data-kind="link"] { stroke: var(--chart-1); stroke-dasharray: 4 3; }
+.graph-edge[data-kind="category"], .graph-edge[data-kind="tag"] { stroke: var(--text-muted); stroke-opacity: 0.5; }
+.graph-edge[data-dim] { stroke-opacity: 0.12; }
+.graph-node { cursor: pointer; outline: none; }
+.graph-node[data-dim] { opacity: 0.25; }
+.graph-dot { stroke: var(--bg); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.graph-node[data-selected] .graph-dot, .graph-node:focus-visible .graph-dot { stroke: var(--text-strong); stroke-width: 2.5; }
+.graph-pin { fill: none; stroke: var(--text-muted); stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
+.graph-label { fill: var(--text); paint-order: stroke; stroke: var(--bg); pointer-events: none; }
+.graph-side { display: flex; flex-direction: column; gap: 1rem; padding: 1rem; border-left: 1px solid var(--border); background: var(--bg-elevated); overflow-y: auto; }
+.graph-title { margin: 0; font-size: 0.875rem; font-weight: 600; color: var(--text-strong); }
+.graph-muted { font-size: 0.75rem; color: var(--text-muted); }
+.graph-url { font-family: var(--font-mono, monospace); font-size: 0.75rem; color: var(--text); word-break: break-all; }
+.graph-excerpt { font-size: 0.8125rem; color: var(--text); }
+.graph-panel { display: flex; flex-direction: column; gap: 0.5rem; }
+.graph-panel-head { display: flex; align-items: center; gap: 0.5rem; }
+.graph-panel-head .graph-title { flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.graph-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.graph-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.graph-link { display: flex; flex-direction: column; align-items: flex-start; gap: 0; width: 100%; padding: 0.25rem 0.5rem; border-radius: var(--radius); background: none; border: 0; color: var(--text); text-align: left; cursor: pointer; }
+.graph-link:hover { background: var(--panel-muted); }
+.graph-legend { display: flex; flex-direction: column; gap: 0.25rem; margin-top: auto; padding-top: 1rem; border-top: 1px solid var(--border); }
+.graph-legend .graph-title { margin-top: 0.5rem; }
+.graph-toggle { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8125rem; color: var(--text); cursor: pointer; }
+.graph-swatch { width: 0.75rem; height: 0.75rem; border-radius: 50%; flex: none; background: var(--text-muted); }
+.graph-swatch[data-group="route"] { background: var(--text-strong); }
+.graph-swatch[data-group="page"] { background: var(--chart-2); }
+.graph-swatch[data-group="post"] { background: var(--chart-1); }
+.graph-swatch[data-group="service"] { background: var(--chart-4); }
+.graph-swatch[data-group="case"] { background: var(--chart-5); }
+.graph-swatch[data-group="category"] { background: var(--chart-3); }
+.graph-swatch[data-group="type"] { background: var(--border); }
+.graph-stroke { width: 1rem; height: 0; flex: none; border-top: 2px solid var(--border); }
+.graph-stroke[data-kind="menu"] { border-top-color: var(--chart-2); }
+.graph-stroke[data-kind="link"] { border-top: 2px dashed var(--chart-1); }
+.graph-stroke[data-kind="category"], .graph-stroke[data-kind="tag"] { border-top-color: var(--text-muted); }
+.graph-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; padding: 2rem; }
+@media (max-width: 720px) { .graph-layout { grid-template-columns: 1fr; grid-template-rows: minmax(20rem, 1fr) auto; } .graph-side { border-left: 0; border-top: 1px solid var(--border); } }

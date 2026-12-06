@@ -24,6 +24,8 @@ const SettingsPage = lazy(() => import("./settings/SettingsPage"))
 const ProjectSettingsPage = lazy(() => import("./settings/ProjectSettingsPage"))
 // The content editor of a managed project (/p/:id/content/:entry?, ADR 0011): EditorY and its agent panel, own chunk.
 const ContentPage = lazy(() => import("./content/ContentPage"))
+// The site graph of a managed project (/p/:id/graph, ADR 0012): graphology and ForceAtlas2 in a worker, own chunk.
+const GraphPage = lazy(() => import("./graph/GraphPage"))
 
 /**
  * Single-user desktop Studio (docs/adr/0002): no login, no tenants. The host
@@ -45,6 +47,7 @@ function App() {
             <Route path="/p/:id" component={() => <Studio user={user} />} />
             <Route path="/p/:id/settings/:section?" component={ProjectSettingsPage} />
             <Route path="/p/:id/content/:entry?" component={ContentPage} />
+            <Route path="/p/:id/graph" component={GraphPage} />
             <Route path="/settings/:section?" component={SettingsPage} />
           </Router>
         }
