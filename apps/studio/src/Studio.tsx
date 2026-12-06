@@ -44,6 +44,7 @@ import { AppIcon } from "./app-icons"
 import { t, type MessageKey } from "./i18n"
 import { ThemeIcon, type ThemeIconName } from "./app-icons/theme-icons"
 import { setThemePref, themePref, type ThemePref } from "./theme/prefs"
+import { ProjectMenu } from "./project-menu/ProjectMenu"
 import "./theme/account-menu.css"
 
 const CHAT_OPEN_KEY = "buildy.chatOpen"
@@ -111,6 +112,7 @@ export function Studio(props: { user: User }): JSX.Element {
     null,
   )
   const [accountMenuOpen, setAccountMenuOpen] = createSignal(false)
+  let accountRoot: HTMLElement | undefined
 
   const projectId = () => params.id
 
@@ -132,8 +134,8 @@ export function Studio(props: { user: User }): JSX.Element {
   createEffect(() => {
     if (!accountMenuOpen()) return
     const onDoc = (e: MouseEvent) => {
-      const t = e.target as HTMLElement | null
-      if (t?.closest?.(".studio-account")) return
+      const target = e.target as Node | null
+      if (target && accountRoot?.contains(target)) return
       setAccountMenuOpen(false)
     }
     const onKey = (e: KeyboardEvent) => {
@@ -272,7 +274,13 @@ export function Studio(props: { user: User }): JSX.Element {
           <Text tag="span" class={`status-pill status-${status()}`}>{statusLabel(status())}</Text>
         </Box>
         <Box class="studio-bar-right">
-          <Box class="studio-account">
+          <ProjectMenu project={project() ?? undefined} />
+          <Box
+            class="studio-account"
+            ref={(el) => {
+              accountRoot = el
+            }}
+          >
             <Button
               type="button"
               class="studio-account-trigger"
@@ -298,19 +306,6 @@ export function Studio(props: { user: User }): JSX.Element {
                 >
                   {t("nav.settings")}
                 </A>
-                <Show when={project()}>
-                  {(p) => (
-                    <A
-                      class="studio-account-item"
-                      href={`/p/${encodeURIComponent(p().id)}/settings`}
-                      role="menuitem"
-                      data-project-settings
-                      onClick={() => setAccountMenuOpen(false)}
-                    >
-                      {t("studio.projectSettings")}
-                    </A>
-                  )}
-                </Show>
                 <Box role="group" aria-labelledby="studio-theme-label">
                   <Text tag="span" id="studio-theme-label" class="studio-account-heading">{t("theme.label")}</Text>
                   <For each={THEME_ITEMS}>

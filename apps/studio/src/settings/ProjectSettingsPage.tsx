@@ -4,6 +4,7 @@ import { api } from "../api"
 import { SettingsIcon, type SettingsIconName } from "../app-icons/settings-icons"
 import { t } from "../i18n"
 import { tset, type SettingsKey } from "../i18n/settings"
+import { ProjectMenu } from "../project-menu/ProjectMenu"
 import { Box, Text } from "../primitives"
 import "./settings.css"
 
@@ -72,10 +73,13 @@ export default function ProjectSettingsPage(): JSX.Element {
           <A href="/" class="brand">{t("brand.name")}</A>
           <Text tag="span" class="brand-tag">{tset("project.title", { name: project()?.name ?? "" })}</Text>
         </Box>
-        <A class="btn ghost settings-back" href={base()}>
-          <SettingsIcon name="arrow-left" size={14} />
-          <Text tag="span">{tset("project.back")}</Text>
-        </A>
+        <Box class="settings-top-right">
+          <ProjectMenu project={project() ? { id: project()!.id, name: project()!.name } : undefined} />
+          <A class="btn ghost settings-back" href={base()}>
+            <SettingsIcon name="arrow-left" size={14} />
+            <Text tag="span">{tset("project.back")}</Text>
+          </A>
+        </Box>
       </Box>
       <Box class="settings-layout">
         <Box tag="aside" class="settings-aside">

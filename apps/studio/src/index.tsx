@@ -11,6 +11,7 @@ import { Studio } from "./Studio"
 import { LOCAL_USER, api, clearLegacyBrowserToken } from "./api"
 import { HostProvider } from "./host/context"
 import { initTheme } from "./theme/prefs"
+import "./contributions"
 import "./styles/app.css"
 import "./styles.css"
 
