@@ -20,5 +20,8 @@
     "check:budgets": "bun scripts/check-budgets.ts apps/studio/dist && bun scripts/check-budgets.ts apps/studio/dist-shell",
     "coverage": "bun run --cwd apps/studio test:coverage"
   },
-  "packageManager": "bun@1.4.4"
+  "packageManager": "bun@1.4.4",
+  "overrides": {
+    "katex": "^0.18.2"
+  }
 }
