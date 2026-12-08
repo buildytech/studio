@@ -296,7 +296,10 @@ export type ManagedConnect = {
   mcpPath: string
 }
 
-export type ManagedTokens = { data: ManagedToken[]; scopes: string[]; connect: ManagedConnect }
+/** A token preset of the shared MCP contract (buildytech/mcp): its scopes and the tools they grant. */
+export type ManagedPreset = { id: string; title: string; description: string; scopes: string[]; default?: boolean; tools: string[] }
+
+export type ManagedTokens = { data: ManagedToken[]; scopes: string[]; presets?: ManagedPreset[]; connect: ManagedConnect }
 
 /** A new token: the secret is in this answer only. */
 export type ManagedIssuedToken = { token: string; record: ManagedToken; connect: ManagedConnect }
@@ -307,6 +310,15 @@ export type ManagedRollback = {
   status?: string
   previewUrl?: string
   restartError?: string
+}
+
+/** A field of a kind in the site's manifest; namespace "metadata" is a metadata key ({key: {value}}). */
+export type ContentKindField = { id: string; label?: string; type: string; required?: boolean; namespace?: string }
+
+/** The site's manifest (GET managed/manifest): the kinds it has and their fields. */
+export type ContentManifest = {
+  name?: string
+  resources: { record: { id: string; label?: string; fields?: ContentKindField[] }; taxonomies?: string[] }[]
 }
 
 /** A Codex list (`/api/v1`): one page. */

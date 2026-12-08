@@ -74,3 +74,45 @@ describe("content model", () => {
     expect(p).toContain("Do not change the project's code")
   })
 })
+
+describe("kinds from the manifest", () => {
+  const manifest = {
+    resources: [
+      { record: { id: "page", label: "Pages", fields: [{ id: "title", type: "string" }, { id: "show_in_nav", type: "boolean", namespace: "metadata" }] } },
+      { record: { id: "post", label: "Posts", fields: [{ id: "cover_image", type: "media", namespace: "metadata" }, { id: "author", type: "string", namespace: "metadata" }] } },
+      { record: { id: "case", label: "Cases", fields: [{ id: "client", type: "string", namespace: "metadata" }] } },
+    ],
+  }
+
+  test("kindsOf keeps the manifest's order; no manifest edits posts", async () => {
+    const { kindsOf } = await import("./model")
+    expect(kindsOf(manifest).map((k) => k.id)).toEqual(["page", "post", "case"])
+    expect(kindsOf(undefined).map((k) => k.id)).toEqual(["post"])
+  })
+
+  test("pickKind: the saved choice, else the first kind with entries, else the first", async () => {
+    const { kindsOf, pickKind, kindKey } = await import("./model")
+    const kinds = kindsOf(manifest)
+    expect(pickKind(kinds, [0, 0, 3], "")).toBe("case")
+    expect(pickKind(kinds, [0, 2, 3], "case")).toBe("case")
+    expect(pickKind(kinds, [0, 2, 3], "gone")).toBe("post")
+    expect(pickKind(kinds, [0, 0, 0], "")).toBe("page")
+    expect(kindKey("p1")).toBe("buildy.content.kind.p1")
+  })
+
+  test("metadata fields, values and links", async () => {
+    const { hrefOK, kindsOf, metaFieldsOf, metaOf, metaValue, takesMeta } = await import("./model")
+    const [page, post] = kindsOf(manifest)
+    expect(takesMeta(post, "cover_image")).toBe(true)
+    expect(takesMeta(page, "cover_image")).toBe(false)
+    expect(takesMeta(undefined, "cover_image")).toBe(true)
+    expect(metaFieldsOf(post).map((f) => f.id)).toEqual(["author"])
+    expect(metaOf({ metadata: { show_in_nav: { value: 1 } } }, metaFieldsOf(page))).toEqual({ show_in_nav: true })
+    expect(metaValue("integer", " 1200 ")).toBe(1200)
+    expect(metaValue("integer", "")).toBeNull()
+    expect(metaValue("boolean", true)).toBe(true)
+    expect(metaValue("href", " /contact ")).toBe("/contact")
+    for (const ok of ["", "/contact", "https://example.com/x"]) expect(hrefOK(ok)).toBe(true)
+    for (const bad of ["javascript:alert(1)", "//evil.example", "ftp://example.com", "/a b"]) expect(hrefOK(bad)).toBe(false)
+  })
+})

@@ -222,6 +222,8 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
    * - `GET|PUT|DELETE managed/entries/:entry` -> entry (with `version`) / 204.
    * - `GET managed/entries/:entry/revisions` -> revision list, newest first.
    * - `GET managed/terms?taxonomy` -> term list.
+   * - `GET managed/manifest` -> the site's manifest: its kinds (post, page, service, case, ...) and their fields
+   *   (`namespace: "metadata"` marks a metadata key), for the editor's kind picker.
    * - `GET managed/graph` -> `{ nodes, edges, stats }`: the site graph (phase 5, `graph:read`; a Studio token from
    *   before is reissued once on 403).
    * - `GET managed/media?q` -> `{ data: [{ id, url, mime, size, alt, markdown }] }`; `POST managed/media`
@@ -239,6 +241,7 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   { method: "GET", path: "/projects/:id/managed/entries/:entry/revisions" },
   { method: "GET", path: "/projects/:id/managed/terms" },
   { method: "GET", path: "/projects/:id/managed/graph" },
+  { method: "GET", path: "/projects/:id/managed/manifest" },
   { method: "GET", path: "/projects/:id/managed/media" },
   { method: "POST", path: "/projects/:id/managed/media" },
   { method: "GET", path: "/projects/:id/managed/media/:file" },

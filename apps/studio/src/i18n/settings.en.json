@@ -71,6 +71,7 @@
     "connect.preset.custom": "Custom scopes",
     "connect.preset.editor": "Content editor: read and write entries, terms, comments, menus, settings, upload media",
     "connect.preset.read": "Read only: content, drafts, graph and revisions",
+    "connect.preset.recommended": "Recommended: write entries and upload images, read everything else (terms, comments, menu, settings, graph, revisions)",
     "connect.rest": "REST API",
     "connect.revoke": "Revoke",
     "connect.revokeConfirm": "Revoke now?",

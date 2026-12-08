@@ -1,4 +1,4 @@
-import type { ContentDraft, ContentEntry, ContentRevision } from "../host/types"
+import type { ContentDraft, ContentEntry, ContentKindField, ContentManifest, ContentRevision } from "../host/types"
 
 /**
  * The content editor's logic without the DOM (ADR 0011): image URLs between the site and the Studio, the block
@@ -207,4 +207,76 @@ export function agentPrompt(title: string, instruction: string, entryId: string)
     "Do not change the project's code, do not run builds, and do not create other files.",
     "When you are done, answer in one or two sentences: what you changed and why.",
   ].join("\n")
+}
+
+/** A kind of the site's manifest (post, page, service, case, ...) with its fields. */
+export type Kind = { id: string; label: string; fields: ContentKindField[] }
+
+/** The kinds the site declares, in the manifest's order (a site without a manifest edits posts). */
+export function kindsOf(m: ContentManifest | undefined | null): Kind[] {
+  const out: Kind[] = []
+  for (const r of m?.resources ?? []) {
+    const rec = r?.record
+    if (rec?.id && !out.some((k) => k.id === rec.id)) out.push({ id: rec.id, label: rec.label || rec.id, fields: rec.fields ?? [] })
+  }
+  return out.length ? out : [{ id: "post", label: "Posts", fields: [] }]
+}
+
+/** The kind the list opens with: the last one chosen in this project, else the first kind with entries, else the first. */
+export function pickKind(kinds: readonly Kind[], counts: readonly number[], saved: string): string {
+  if (saved && kinds.some((k) => k.id === saved)) return saved
+  const i = counts.findIndex((n) => n > 0)
+  return kinds[i >= 0 ? i : 0]?.id ?? "post"
+}
+
+/** Where the last chosen kind is kept (per project, in this browser). */
+export function kindKey(projectId: string): string {
+  return `buildy.content.kind.${projectId}`
+}
+
+/** Whether the kind takes a metadata key (an unknown kind takes the cover, as posts always did). */
+export function takesMeta(kind: Kind | undefined, key: string): boolean {
+  if (!kind || !kind.fields.length) return key === "cover_image"
+  return kind.fields.some((f) => f.namespace === "metadata" && f.id === key)
+}
+
+/** The metadata fields the editor shows as inputs (the cover has its own control). */
+export function metaFieldsOf(kind: Kind | undefined): ContentKindField[] {
+  return (kind?.fields ?? []).filter((f) => f.namespace === "metadata" && f.id !== "cover_image" && f.id !== "url")
+}
+
+/** The metadata values of an entry as the inputs hold them. */
+export function metaOf(e: Pick<ContentEntry, "metadata"> | undefined, fields: readonly ContentKindField[]): Record<string, unknown> {
+  const out: Record<string, unknown> = {}
+  for (const f of fields) {
+    const v = e?.metadata?.[f.id]?.value
+    out[f.id] = f.type === "boolean" ? v === true || v === 1 || v === "1" : v ?? ""
+  }
+  return out
+}
+
+/** An input's value as the site stores it: integer or null, boolean, or a trimmed string. */
+export function metaValue(type: string, v: unknown): unknown {
+  if (type === "boolean") return v === true
+  if (type === "integer") {
+    const s = String(v ?? "").trim()
+    if (s === "") return null
+    const n = Number(s)
+    return Number.isInteger(n) ? n : s
+  }
+  return String(v ?? "").trim()
+}
+
+/** A link field accepts a path on the site (/...) or an http(s) URL; "" clears it. */
+export function hrefOK(s: string): boolean {
+  const v = s.trim()
+  if (v === "") return true
+  if (/\s|\\/.test(v)) return false
+  if (v.startsWith("/")) return !v.startsWith("//")
+  try {
+    const u = new URL(v)
+    return (u.protocol === "http:" || u.protocol === "https:") && u.host !== ""
+  } catch {
+    return false
+  }
 }

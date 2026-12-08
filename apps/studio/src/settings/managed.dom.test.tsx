@@ -187,7 +187,9 @@ describe("Project settings > Managed mode", () => {
     name.value = "Claude"
     name.dispatchEvent(new Event("input", { bubbles: true }))
     await settle()
-    // Custom with no scope cannot create; the editor preset never includes tokens:write.
+    // The recommended preset is preselected; custom with no scope cannot create; the editor preset never includes tokens:write.
+    expect(host.querySelector<HTMLInputElement>('[data-connect-preset="recommended"]')!.checked).toBe(true)
+    expect(host.querySelector("[data-connect-scope-list]")!.textContent).toBe((await import("./project/ConnectAgent")).RECOMMENDED_SCOPES.join(", "))
     host.querySelector<HTMLInputElement>('[data-connect-preset="custom"]')!.click()
     await settle()
     expect(create().disabled).toBe(true)
@@ -223,5 +225,15 @@ describe("Project settings > Managed mode", () => {
     expect(revoked).toEqual(["T2"])
     expect(host.querySelector('[data-connect-token="T2"]')!.getAttribute("data-state")).toBe("revoked")
     host.remove()
+  })
+
+  test("preset scopes come from the host's contract when it sends them", async () => {
+    const { scopesFor, RECOMMENDED_SCOPES, EDITOR_SCOPES } = await import("./project/ConnectAgent")
+    const hosted = [{ id: "recommended", title: "Recommended", description: "", scopes: ["entries:write", "media:write"], default: true, tools: ["get_entry"] }]
+    expect(scopesFor("recommended", [], hosted)).toEqual(["entries:write", "media:write"])
+    expect(scopesFor("recommended", [])).toEqual(RECOMMENDED_SCOPES)
+    expect(scopesFor("editor", [], hosted)).toEqual(EDITOR_SCOPES)
+    expect(scopesFor("custom", ["entries:read"], hosted)).toEqual(["entries:read"])
+    for (const s of [RECOMMENDED_SCOPES, EDITOR_SCOPES]) expect(s).not.toContain("tokens:write")
   })
 })

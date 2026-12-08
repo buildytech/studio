@@ -94,6 +94,15 @@ When the window gets focus, and every 30 s, the page reads the article's version
 edits is loaded quietly ("updated by admin / agent"); with local edits a banner offers *Load theirs* or *Keep mine*
 (last write wins: saving overwrites, and both stay in History).
 
+### Kinds
+
+The list has a native `<select>` of the site's kinds (`GET managed/manifest`: post, page, service, case, and any
+content type the site declares). It opens on the kind last chosen in this project (kept in the browser), else the first
+kind with entries, else the first one, and lists only that kind. **New** creates an entry of the chosen kind. The editor
+shows the entry's own kind: its metadata fields from the manifest (`namespace: "metadata"`; a link must be a site path
+or an http(s) URL), the cover only when the kind takes `cover_image`, and a save sends only the metadata keys the kind
+takes (the cover and the fields changed since the last save).
+
 ## Later (not built now)
 
 - **Comments** anchored to text ranges: a `comments` resource on the entry (`anchor: {block_id, from, to, quote}`),

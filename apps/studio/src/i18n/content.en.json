@@ -3,12 +3,17 @@
   "messages": {
     "page.title": "Content",
     "page.back": "Back to the project",
-    "list.title": "Articles",
-    "list.search": "Search articles",
-    "list.new": "New article",
-    "list.empty": "No articles yet. Create the first one, or let an agent write them through MCP.",
+    "list.title": "Content",
+    "list.search": "Search",
+    "list.new": "New entry",
+    "list.empty": "Nothing of this kind yet. Create the first entry, or let an agent write them through MCP.",
     "list.untitled": "Untitled",
     "list.updated": "updated {when}",
+    "list.kind": "Kind",
+    "kind.post": "Posts",
+    "kind.page": "Pages",
+    "kind.service": "Services",
+    "kind.case": "Cases",
     "status.draft": "Draft",
     "status.published": "Published",
     "status.archived": "Archived",
@@ -171,6 +176,8 @@
     "editor.moveBlockDown": "Move down",
     "editor.dragBlock": "Current block",
     "editor.editorRegion": "Article text",
-    "editor.placeholder": "Start writing, or type / for a block…"
+    "editor.placeholder": "Start writing, or type / for a block…",
+    "doc.badLink": "A link is a path on the site (/contact) or an http(s) URL",
+    "doc.linkPlaceholder": "/contact"
   }
 }

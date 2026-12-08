@@ -179,6 +179,10 @@
     },
     {
       "method": "GET",
+      "path": "/projects/:id/managed/manifest"
+    },
+    {
+      "method": "GET",
       "path": "/projects/:id/managed/media"
     },
     {

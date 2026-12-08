@@ -273,3 +273,17 @@
   .content-split { grid-template-columns: 1fr; }
   .content-agent { border-left: 0; border-top: 1px solid var(--border); }
 }
+/* The kind picker (a native select) above the list, and the kind's metadata fields under the excerpt. */
+.content-kind,
+.content-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.content-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.75rem 1rem;
+  padding: 0.5rem 0;
+}
+.content-field.settings-check { flex-direction: row; align-items: center; gap: 0.5rem; }

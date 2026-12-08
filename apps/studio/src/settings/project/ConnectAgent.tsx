@@ -1,11 +1,15 @@
 import { For, Show, createSignal, onCleanup, type JSX } from "solid-js"
-import type { ManagedConnect, ManagedIssuedToken, ManagedToken } from "../../host/types"
+import type { ManagedConnect, ManagedIssuedToken, ManagedPreset, ManagedToken } from "../../host/types"
 import { api } from "../../api"
 import { t } from "../../i18n"
 import { tset, type SettingsKey } from "../../i18n/settings"
 import { Box, Button, Checkbox, Input, Label, Link, Radio, Text, Textarea } from "../../primitives"
 
-/** Every scope a content agent may need: everything but issuing tokens. */
+/**
+ * The presets of the shared MCP contract (github.com/buildytech/mcp, contract/tools.json). The host sends them with
+ * the token list; these copies are for an older host that does not.
+ */
+export const RECOMMENDED_SCOPES = ["entries:write", "media:write", "terms:read", "comments:read", "menus:read", "settings:read", "revisions:read", "graph:read"]
 export const READ_SCOPES = ["entries:read", "terms:read", "comments:read", "menus:read", "settings:read", "graph:read", "revisions:read"]
 export const EDITOR_SCOPES = [
   "entries:write",
@@ -18,12 +22,16 @@ export const EDITOR_SCOPES = [
   "revisions:read",
 ]
 
-export type ScopePreset = "read" | "editor" | "custom"
+export type ScopePreset = "recommended" | "read" | "editor" | "custom"
 
-export function scopesFor(preset: ScopePreset, custom: string[]): string[] {
+/** The scopes of a preset: the host's (from the contract) when it sent them, else the built-in copy. */
+export function scopesFor(preset: ScopePreset, custom: string[], fromHost: readonly ManagedPreset[] = []): string[] {
+  if (preset === "custom") return custom
+  const hosted = fromHost.find((p) => p.id === preset)
+  if (hosted?.scopes.length) return hosted.scopes
   if (preset === "read") return READ_SCOPES
   if (preset === "editor") return EDITOR_SCOPES
-  return custom
+  return RECOMMENDED_SCOPES
 }
 
 /** active, revoked or expired, from the record and the clock. */
@@ -61,10 +69,11 @@ export default function ConnectAgent(props: { projectId: string }): JSX.Element 
   const [tokens, setTokens] = createSignal<ManagedToken[] | null>(null)
   const [connect, setConnect] = createSignal<ManagedConnect | null>(null)
   const [known, setKnown] = createSignal<string[]>([])
+  const [presets, setPresets] = createSignal<ManagedPreset[]>([])
   const [error, setError] = createSignal("")
   const [busy, setBusy] = createSignal(false)
   const [name, setName] = createSignal("")
-  const [preset, setPreset] = createSignal<ScopePreset>("editor")
+  const [preset, setPreset] = createSignal<ScopePreset>("recommended")
   const [custom, setCustom] = createSignal<string[]>([])
   const [days, setDays] = createSignal("90")
   const [issued, setIssued] = createSignal<ManagedIssuedToken | null>(null)
@@ -82,6 +91,7 @@ export default function ConnectAgent(props: { projectId: string }): JSX.Element 
       setTokens(r.data)
       setConnect(r.connect)
       setKnown(r.scopes)
+      setPresets(r.presets ?? [])
       setError("")
     } catch (e) {
       if (!disposed) setError(e instanceof Error ? e.message : String(e))
@@ -91,7 +101,7 @@ export default function ConnectAgent(props: { projectId: string }): JSX.Element 
 
   const daysValue = () => Number.parseInt(days(), 10)
   const validDays = () => Number.isInteger(daysValue()) && daysValue() >= 1 && daysValue() <= 365
-  const scopes = () => scopesFor(preset(), custom())
+  const scopes = () => scopesFor(preset(), custom(), presets())
   const canCreate = () => !busy() && name().trim() !== "" && scopes().length > 0 && validDays()
 
   const create = async () => {
@@ -231,7 +241,7 @@ export default function ConnectAgent(props: { projectId: string }): JSX.Element 
         <Input class="input" value={name()} maxLength={100} placeholder={tset("connect.namePlaceholder")} disabled={busy()} data-connect-name onInput={(e) => setName(e.currentTarget.value)} />
       </Label>
       <Box role="radiogroup" aria-label={tset("connect.access")} class="settings-field" data-connect-presets>
-        <For each={["editor", "read", "custom"] as ScopePreset[]}>
+        <For each={["recommended", "editor", "read", "custom"] as ScopePreset[]}>
           {(p) => (
             <Label class="settings-check">
               <Radio name="connect-preset" checked={preset() === p} disabled={busy()} data-connect-preset={p} onChange={() => setPreset(p)} />

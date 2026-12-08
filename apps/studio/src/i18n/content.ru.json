@@ -3,12 +3,17 @@
   "messages": {
     "page.title": "Контент",
     "page.back": "К проекту",
-    "list.title": "Статьи",
-    "list.search": "Поиск статей",
-    "list.new": "Новая статья",
-    "list.empty": "Статей пока нет. Создайте первую или поручите агенту написать их через MCP.",
+    "list.title": "Контент",
+    "list.search": "Поиск",
+    "list.new": "Новая запись",
+    "list.empty": "Записей этого типа пока нет. Создайте первую или поручите агенту через MCP.",
     "list.untitled": "Без названия",
     "list.updated": "изменена {when}",
+    "list.kind": "Тип",
+    "kind.post": "Записи",
+    "kind.page": "Страницы",
+    "kind.service": "Услуги",
+    "kind.case": "Кейсы",
     "status.draft": "Черновик",
     "status.published": "Опубликована",
     "status.archived": "В архиве",
@@ -171,6 +176,8 @@
     "editor.moveBlockDown": "Ниже",
     "editor.dragBlock": "Текущий блок",
     "editor.editorRegion": "Текст статьи",
-    "editor.placeholder": "Начните писать или введите / для выбора блока…"
+    "editor.placeholder": "Начните писать или введите / для выбора блока…",
+    "doc.badLink": "Ссылка: путь на сайте (/contact) или адрес http(s)",
+    "doc.linkPlaceholder": "/contact"
   }
 }

@@ -25,6 +25,7 @@ import type {
   ContentEntryPatch,
   ContentList,
   ContentGraph,
+  ContentManifest,
   ContentMedia,
   ContentRevision,
   AgentTranscriptMessage,
@@ -311,6 +312,7 @@ export class HttpHostClient {
     this.request<ContentList<{ id: string; taxonomy: string; name: string; slug: string }>>(
       `/projects/${encodeURIComponent(id)}/managed/terms${queryString(taxonomy ? { taxonomy, per_page: "100" } : { per_page: "100" })}`,
     )
+  readonly contentManifest = (id: string) => this.request<ContentManifest>(`/projects/${encodeURIComponent(id)}/managed/manifest`)
   readonly contentGraph = (id: string) => this.request<ContentGraph>(`/projects/${encodeURIComponent(id)}/managed/graph`)
   readonly contentMedia = (id: string, q = "") =>
     this.request<ContentList<ContentMedia>>(`/projects/${encodeURIComponent(id)}/managed/media${queryString(q ? { q, per_page: "100" } : { per_page: "100" })}`)

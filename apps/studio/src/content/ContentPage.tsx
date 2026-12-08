@@ -5,7 +5,7 @@ import type { LongreadLabels } from "editory"
 import { api } from "../api"
 import { ContentIcon } from "../app-icons/content-icons"
 import { ApiError } from "../chat/banner"
-import type { ContentDraft, ContentEntry, ContentMedia, ContentRevision } from "../host/types"
+import type { ContentDraft, ContentEntry, ContentKindField, ContentMedia, ContentRevision } from "../host/types"
 import { t } from "../i18n"
 import { tc, type ContentKey } from "../i18n/content"
 import { ProjectMenu } from "../project-menu/ProjectMenu"
@@ -17,10 +17,19 @@ import {
   coverOf,
   editorURL,
   fromEditorMarkdown,
+  hrefOK,
+  kindKey,
+  kindsOf,
+  metaFieldsOf,
+  metaOf,
+  metaValue,
+  pickKind,
   sourceOf,
+  takesMeta,
   suggestionsOf,
   toEditorMarkdown,
   type Doc,
+  type Kind,
   type Suggestion,
 } from "./model"
 import "../vendor-ui/editory.css"
@@ -48,6 +57,11 @@ function when(iso?: string): string {
 function sourceLabel(src: string): string {
   const key = `source.${src}` as ContentKey
   return ["api", "mcp", "studio", "agent", "admin"].includes(src) ? tc(key) : src
+}
+
+/** A kind's name: the Studio's own words for the starters' kinds, else the site's label. */
+function kindLabel(k: Kind): string {
+  return ["post", "page", "service", "case"].includes(k.id) ? tc(`kind.${k.id}` as ContentKey) : k.label
 }
 
 function statusLabel(s: string): string {
@@ -191,11 +205,33 @@ export default function ContentPage(): JSX.Element {
   }
   void boot()
 
+  // The kinds of the site's manifest; the list shows one kind at a time (the last one chosen in this project, else the
+  // first kind with entries).
+  const [picked] = createResource(
+    () => (site() === "ready" ? params.id : false),
+    async (id) => {
+      const ks = kindsOf(await api.contentManifest(id).catch(() => null))
+      const counts = await Promise.all(ks.map((k) => api.contentEntries(id, { kind: k.id, per_page: "1" }).then((r) => r.total ?? 0).catch(() => 0)))
+      return { kinds: ks, first: pickKind(ks, counts, store.get(kindKey(id))) }
+    },
+  )
+  const kinds = () => picked()?.kinds
+  const [kind, setKind] = createSignal("")
+  // After the options exist (a user effect runs after the render), so the native select shows the choice.
+  createEffect(on(picked, (p) => {
+    if (p && !kind()) setKind(p.first)
+  }))
+  const chooseKind = (k: string) => {
+    setKind(k)
+    store.set(kindKey(params.id), k)
+  }
+  const kindOf = (id: string | undefined) => (kinds() ?? []).find((k) => k.id === id)
+
   const [q, setQ] = createSignal("")
   const [listTick, setListTick] = createSignal(0)
   const [list] = createResource(
-    () => (site() === "ready" ? { q: q(), tick: listTick() } : false),
-    (k) => api.contentEntries(params.id, { kind: "post", per_page: "100", q: k.q }).then((r) => r.data),
+    () => (site() === "ready" && kind() ? { kind: kind(), q: q(), tick: listTick() } : false),
+    (k) => api.contentEntries(params.id, { kind: k.kind, per_page: "100", q: k.q }).then((r) => r.data),
   )
   const refreshList = () => setListTick((n) => n + 1)
 
@@ -203,7 +239,7 @@ export default function ContentPage(): JSX.Element {
   const create = async () => {
     setCreating(true)
     try {
-      const e = await api.createContentEntry(params.id, { kind: "post", title: tc("list.untitled"), status: "draft", content: "" })
+      const e = await api.createContentEntry(params.id, { kind: kind() || "post", title: tc("list.untitled"), status: "draft", content: "" })
       refreshList()
       navigate(`${base()}/content/${e.id}`)
     } catch (e) {
@@ -242,9 +278,14 @@ export default function ContentPage(): JSX.Element {
       >
         <Box class="content-layout">
           <Box tag="aside" class="content-list" aria-label={tc("list.title")}>
+            <Label class="content-kind">
+              <Text tag="span" class="content-muted">{tc("list.kind")}</Text>
+              <Select class="input" value={kind()} disabled={!kinds()} onChange={(e) => chooseKind(e.currentTarget.value)} data-content-kind
+                options={(kinds() ?? []).map((k) => ({ value: k.id, label: kindLabel(k) }))} />
+            </Label>
             <Box class="content-list-head">
               <Text tag="h2" class="content-list-title">{tc("list.title")}</Text>
-              <Button class="btn primary" type="button" disabled={creating()} onClick={() => void create()} data-content-new>
+              <Button class="btn primary" type="button" disabled={creating() || !kind()} onClick={() => void create()} data-content-new>
                 <ContentIcon name="plus" size={14} />
                 <Text tag="span">{tc("list.new")}</Text>
               </Button>
@@ -272,7 +313,7 @@ export default function ContentPage(): JSX.Element {
 
           <Show when={params.entry} keyed fallback={<Box class="content-empty"><Text class="content-muted">{tc("doc.choose")}</Text></Box>}>
             {(entryId) => (
-              <ArticleEditor projectId={params.id} entryId={entryId} onListChanged={refreshList}
+              <ArticleEditor projectId={params.id} entryId={entryId} kindOf={kindOf} onListChanged={refreshList}
                 onDeleted={() => { refreshList(); navigate(`${base()}/content`) }} />
             )}
           </Show>
@@ -284,7 +325,13 @@ export default function ContentPage(): JSX.Element {
 
 type SaveState = "saved" | "saving" | "dirty" | "failed"
 
-function ArticleEditor(props: { projectId: string; entryId: string; onListChanged: () => void; onDeleted: () => void }): JSX.Element {
+function ArticleEditor(props: {
+  projectId: string
+  entryId: string
+  kindOf: (id: string | undefined) => Kind | undefined
+  onListChanged: () => void
+  onDeleted: () => void
+}): JSX.Element {
   const mediaBase = api.contentMediaBase(props.projectId)
   const visitKey = `buildy.content.visit.${props.projectId}.${props.entryId}`
   const lastVisit = store.get(visitKey)
@@ -301,6 +348,12 @@ function ArticleEditor(props: { projectId: string; entryId: string; onListChange
   const [notice, setNotice] = createSignal("")
   const [panel, setPanel] = createSignal<"" | "history" | "catchup" | "cover" | "insert" | "delete">("")
   const [revisions, setRevisions] = createSignal<ContentRevision[] | null>(null)
+  // The entry's kind (from the manifest): which metadata keys it takes, the cover among them.
+  const kindDef = () => props.kindOf(entry()?.kind)
+  const hasCover = () => takesMeta(kindDef(), "cover_image")
+  const metaFields = () => metaFieldsOf(kindDef())
+  const [meta, setMeta] = createSignal<Record<string, unknown>>({})
+  let metaDirty = new Set<string>()
   let insert: ((s: string) => void) | null = null
   let timer: ReturnType<typeof setTimeout> | undefined
   let saving: Promise<void> | null = null
@@ -311,6 +364,8 @@ function ArticleEditor(props: { projectId: string; entryId: string; onListChange
     const d = docOf(e)
     setDoc(d)
     setEditorMd(toEditorMarkdown(d.content, mediaBase))
+    setMeta(metaOf(e, metaFieldsOf(props.kindOf(e.kind))))
+    metaDirty = new Set()
     setSave("saved")
   }
 
@@ -341,9 +396,15 @@ function ArticleEditor(props: { projectId: string; entryId: string; onListChange
     const run = (async () => {
       setSave("saving")
       setSaveError("")
+      // Only the metadata keys the kind takes: the cover, and the fields changed since the last save.
+      const sent = metaDirty
+      metaDirty = new Set()
+      const metadata: Record<string, { value: unknown }> = {}
+      if (hasCover()) metadata.cover_image = { value: d.cover }
+      for (const f of metaFields()) if (sent.has(f.id)) metadata[f.id] = { value: metaValue(f.type, meta()[f.id]) }
       try {
         const e = await api.saveContentEntry(props.projectId, props.entryId, {
-          title: d.title, excerpt: d.excerpt, content: d.content, metadata: { cover_image: { value: d.cover } }, version: entry()?.version, ...extra,
+          title: d.title, excerpt: d.excerpt, content: d.content, ...(Object.keys(metadata).length ? { metadata } : {}), version: entry()?.version, ...extra,
         }, source)
         setEntry(e)
         setRemote(null)
@@ -352,6 +413,7 @@ function ArticleEditor(props: { projectId: string; entryId: string; onListChange
         if (!same) schedule()
         props.onListChanged()
       } catch (e) {
+        for (const k of sent) metaDirty.add(k)
         setSave("failed")
         setSaveError(errText(e))
       }
@@ -368,6 +430,13 @@ function ArticleEditor(props: { projectId: string; entryId: string; onListChange
     setDoc((d) => ({ ...d, ...patch }))
     setSave("dirty")
     schedule()
+  }
+  const changeMeta = (f: ContentKindField, v: unknown) => {
+    setMeta((m) => ({ ...m, [f.id]: v }))
+    metaDirty.add(f.id)
+    setSave("dirty")
+    if (f.type !== "href" || hrefOK(String(v))) schedule()
+    else clearTimeout(timer)
   }
   onCleanup(() => {
     clearTimeout(timer)
@@ -500,6 +569,7 @@ function ArticleEditor(props: { projectId: string; entryId: string; onListChange
         <Box class="content-split">
           <Box class="content-doc" data-content-doc>
             <Box class="content-cover">
+              <Show when={hasCover()}>
               <Show when={doc().cover} fallback={
                 <Button class="btn ghost" type="button" disabled={mode() === "viewing"} onClick={() => setPanel("cover")} data-content-cover-add>
                   <ContentIcon name="image" size={14} /><Text tag="span">{tc("doc.coverAdd")}</Text>
@@ -513,11 +583,19 @@ function ArticleEditor(props: { projectId: string; entryId: string; onListChange
                   </Box>
                 </Show>
               </Show>
+              </Show>
             </Box>
             <Input class="content-title" placeholder={tc("doc.titlePlaceholder")} aria-label={tc("doc.titlePlaceholder")} value={doc().title}
               readOnly={mode() === "viewing"} onInput={(e) => change({ title: e.currentTarget.value })} data-content-title />
             <Textarea class="content-excerpt" rows={2} placeholder={tc("doc.excerptPlaceholder")} aria-label={tc("doc.excerpt")} value={doc().excerpt}
               readOnly={mode() === "viewing"} onInput={(e) => change({ excerpt: e.currentTarget.value })} data-content-excerpt />
+            <Show when={metaFields().length > 0}>
+              <Box class="content-fields" data-content-fields={entry()?.kind}>
+                <For each={metaFields()}>
+                  {(f) => <MetaInput field={f} value={meta()[f.id]} readOnly={mode() === "viewing"} onChange={(v) => changeMeta(f, v)} />}
+                </For>
+              </Box>
+            </Show>
             <Box class="content-editor">
               <EditorY
                 markdown={editorMd()}
@@ -605,6 +683,31 @@ function ArticleEditor(props: { projectId: string; entryId: string; onListChange
           </Box>
         </Modal>
       </Show>
+    </Show>
+  )
+}
+
+/** One metadata field of the entry's kind, typed from the manifest (a link must be a site path or an http(s) URL). */
+function MetaInput(props: { field: ContentKindField; value: unknown; readOnly: boolean; onChange: (v: unknown) => void }): JSX.Element {
+  const label = () => props.field.label || props.field.id
+  const text = () => String(props.value ?? "")
+  const bad = () => props.field.type === "href" && !hrefOK(text())
+  return (
+    <Show when={props.field.type !== "boolean"} fallback={
+      <Label class="settings-check content-field">
+        <Checkbox checked={props.value === true} disabled={props.readOnly} data-content-field={props.field.id}
+          onChange={(e) => props.onChange(e.currentTarget.checked)} />
+        <Text tag="span">{label()}</Text>
+      </Label>
+    }>
+      <Label class="content-field">
+        <Text tag="span" class="content-muted">{label()}</Text>
+        <Input class="input" value={text()} readOnly={props.readOnly} data-content-field={props.field.id} aria-invalid={bad() ? "true" : undefined}
+          type={props.field.type === "integer" ? "number" : props.field.type === "date" ? "date" : "text"}
+          placeholder={props.field.type === "href" ? tc("doc.linkPlaceholder") : undefined}
+          onInput={(e) => props.onChange(e.currentTarget.value)} />
+        <Show when={bad()}><Text tag="span" class="form-error">{tc("doc.badLink")}</Text></Show>
+      </Label>
     </Show>
   )
 }

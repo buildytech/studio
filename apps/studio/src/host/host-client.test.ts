@@ -82,6 +82,7 @@ async function exercise(h: HostClient): Promise<void> {
   await h.contentMedia("p1")
   await h.contentTerms("p1", "category")
   await h.contentGraph("p1")
+  await h.contentManifest("p1")
   await h.managedBackups("p1")
   await h.createManagedBackup("p1")
   await h.importManagedBackup("p1", new Blob(["x"]))
