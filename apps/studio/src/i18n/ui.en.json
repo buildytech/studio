@@ -278,6 +278,7 @@
     "update.useLocal": "Disconnect meanwhile",
     "studio.projectContent": "Content",
     "studio.projectGraph": "Graph",
-    "studio.projectDomain": "Domain & publish"
+    "studio.projectDomain": "Domain & publish",
+    "studio.projectGit": "Git"
   }
 }

@@ -227,6 +227,54 @@
     },
     {
       "method": "GET",
+      "path": "/git/accounts"
+    },
+    {
+      "method": "POST",
+      "path": "/git/accounts"
+    },
+    {
+      "method": "POST",
+      "path": "/git/accounts/:account/check"
+    },
+    {
+      "method": "DELETE",
+      "path": "/git/accounts/:account"
+    },
+    {
+      "method": "GET",
+      "path": "/git/accounts/:account/repos"
+    },
+    {
+      "method": "POST",
+      "path": "/git/accounts/:account/repos"
+    },
+    {
+      "method": "GET",
+      "path": "/projects/:id/git"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/git"
+    },
+    {
+      "method": "DELETE",
+      "path": "/projects/:id/git"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/git/push"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/git/pull"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/git/deploy"
+    },
+    {
+      "method": "GET",
       "path": "/projects/:id/files"
     },
     {

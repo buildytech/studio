@@ -9,11 +9,13 @@ import {
 
 let available = false
 let domainsAvailable = false
+let gitAvailable = false
 
 mock.module("../../api", () => ({
   api: {
     managed: async () => ({ available }),
     domains: async () => ({ available: domainsAvailable }),
+    gitAccounts: async () => ({ available: gitAvailable }),
   },
 }))
 
@@ -25,6 +27,7 @@ describe("project settings menu contributions", () => {
   beforeEach(() => {
     available = false
     domainsAvailable = false
+    gitAvailable = false
     resetProjectMenuForTests()
     registerProjectSettingsContributions()
   })
@@ -58,5 +61,14 @@ describe("project settings menu contributions", () => {
     expect(items.map((i) => i.id)).toEqual(["settings", "network", "domain"])
     expect(items.at(-1)!.href(ctx)).toBe("/p/demo/settings/domain")
     expect(projectMenuLabel(items.at(-1)!, ctx)).toBe("Domain & publish")
+  })
+
+  test("Git appears only when the host has git accounts", async () => {
+    gitAvailable = true
+    const ctx = await buildProjectMenuContext(project)
+    const items = visibleProjectMenuItems(ctx)
+    expect(items.map((i) => i.id)).toEqual(["settings", "network", "git"])
+    expect(items.at(-1)!.href(ctx)).toBe("/p/demo/settings/git")
+    expect(projectMenuLabel(items.at(-1)!, ctx)).toBe("Git")
   })
 })

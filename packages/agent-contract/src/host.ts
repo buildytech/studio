@@ -270,6 +270,43 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   { method: "POST", path: "/projects/:id/domains/remove" },
   { method: "POST", path: "/projects/:id/publish" },
   { method: "POST", path: "/projects/:id/unpublish" },
+  /**
+   * Git accounts and repository binding (the host's ADR 0021, server only). Accounts are personal access tokens of
+   * GitHub, GitVerse or GitLab (gitlab.com or a self-hosted base URL), checked against the provider and kept sealed on
+   * the host; a token is never answered back (`token` is a masked hint).
+   * - `GET /git/accounts` -> `{ available, reason?, providers: [{ id, label, baseUrl?, tokenUrl, tokenHelp }], accounts:
+   *   [{ id, provider, baseUrl?, login, name, scopes, expiresAt?, note?, token, createdAt, checkedAt, checkError? }] }`.
+   * - `POST /git/accounts` `{ provider, token, baseUrl? }` -> the same plus `account` (400 when the provider rejects the
+   *   token: nothing is saved). `POST /git/accounts/:account/check` -> the same, after a new check.
+   *   `DELETE /git/accounts/:account` -> the same (409 while a project is bound to it).
+   * - `GET /git/accounts/:account/repos` -> `{ repos: [{ fullName, cloneUrl, webUrl?, defaultBranch?, private, owner?,
+   *   canPush? }] }` (personal and organisation repositories). `POST /git/accounts/:account/repos` `{ name, private? }`
+   *   -> `{ repo }`: a new empty repository of the token's owner.
+   * - `GET /projects/:id/git` -> `{ available, busy?: "push" | "pull" | "deploy", binding: null | { account,
+   *   accountLogin?, provider, repo, url, webUrl?, branch, authorName, authorEmail, boundAt, lastAction?, lastAt?,
+   *   lastError? }, status?: { synced, lastCommit?: { sha, subject, author, date }, localChanged?, remoteTip?,
+   *   remoteExists?, remoteChanged?, foreign?, error? } }`.
+   * - `POST /projects/:id/git` `{ account, repo, branch, authorName?, authorEmail? }` binds (repo = `owner/name` or an
+   *   https URL of the provider); `DELETE /projects/:id/git` unbinds. Both answer the same as GET.
+   * - `POST .../git/push` `{ message? }` -> the same plus `push: { sha, noChange, excluded }`: one commit of the
+   *   project's files without local-only files (env files, databases, uploads, keys) on top of the last synced commit;
+   *   never forced. `POST .../git/pull` -> plus `pull: { sha, upToDate, files, skipped }`: fast-forward only.
+   *   `POST .../git/deploy` -> 202, plus `pull` and `site`: pull, then the production Publish (poll `GET domains`).
+   * Errors: 400 bad input or token, 404 no such project or account, 409 not bound / both sides changed / the branch is
+   * ahead / foreign or rewritten history / busy / publish blocked, 502 the provider or git failed.
+   */
+  { method: "GET", path: "/git/accounts" },
+  { method: "POST", path: "/git/accounts" },
+  { method: "POST", path: "/git/accounts/:account/check" },
+  { method: "DELETE", path: "/git/accounts/:account" },
+  { method: "GET", path: "/git/accounts/:account/repos" },
+  { method: "POST", path: "/git/accounts/:account/repos" },
+  { method: "GET", path: "/projects/:id/git" },
+  { method: "POST", path: "/projects/:id/git" },
+  { method: "DELETE", path: "/projects/:id/git" },
+  { method: "POST", path: "/projects/:id/git/push" },
+  { method: "POST", path: "/projects/:id/git/pull" },
+  { method: "POST", path: "/projects/:id/git/deploy" },
   { method: "GET", path: "/projects/:id/files" },
   { method: "GET", path: "/projects/:id/file" },
   { method: "PUT", path: "/projects/:id/file" },

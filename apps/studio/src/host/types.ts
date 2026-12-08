@@ -446,3 +446,78 @@ export type ManagedDataResult = {
   restarted?: boolean
   restartError?: string
 }
+
+/** A git provider the host knows (ADR 0021 of the host). */
+export type GitProvider = { id: "github" | "gitverse" | "gitlab"; label: string; baseUrl?: boolean; tokenUrl: string; tokenHelp: string }
+
+/** A saved git account: the token is never sent back (`token` is a masked hint such as "....abcd"). */
+export type GitAccount = {
+  id: string
+  provider: GitProvider["id"]
+  baseUrl?: string
+  login: string
+  name: string
+  scopes: string[]
+  expiresAt?: string
+  note?: string
+  token: string
+  createdAt: string
+  checkedAt: string
+  checkError?: string
+}
+
+export type GitAccountsInfo = {
+  available: boolean
+  reason?: string
+  providers: GitProvider[]
+  accounts: GitAccount[]
+  account?: GitAccount
+}
+
+export type GitRepo = {
+  fullName: string
+  cloneUrl: string
+  webUrl?: string
+  defaultBranch?: string
+  private: boolean
+  owner?: string
+  canPush?: boolean
+}
+
+export type GitBinding = {
+  account: string
+  accountLogin?: string
+  provider: GitProvider["id"]
+  repo: string
+  url: string
+  webUrl?: string
+  branch: string
+  authorName: string
+  authorEmail: string
+  boundAt: string
+  lastAction?: "push" | "pull" | "deploy"
+  lastAt?: string
+  lastError?: string
+}
+
+export type GitCommit = { sha: string; subject: string; author: string; date: string }
+
+export type ProjectGitInfo = {
+  available: boolean
+  reason?: string
+  busy?: "push" | "pull" | "deploy"
+  binding: GitBinding | null
+  status?: {
+    synced: string
+    lastCommit?: GitCommit
+    localChanged?: boolean
+    remoteTip?: string
+    remoteExists?: boolean
+    remoteChanged?: boolean
+    foreign?: boolean
+    error?: string
+  }
+  push?: { sha: string; noChange: boolean; excluded: string[] | null }
+  pull?: { sha: string; upToDate: boolean; files: number; skipped: string[] | null }
+  site?: DomainsInfo["site"]
+}

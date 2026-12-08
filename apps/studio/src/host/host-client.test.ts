@@ -127,6 +127,18 @@ async function exercise(h: HostClient): Promise<void> {
   await h.removeDomain("p1")
   await h.publish("p1")
   await h.unpublish("p1")
+  await h.gitAccounts()
+  await h.addGitAccount("github", "t")
+  await h.checkGitAccount("a1")
+  await h.deleteGitAccount("a1")
+  await h.gitRepos("a1")
+  await h.createGitRepo("a1", "r")
+  await h.projectGit("p1")
+  await h.bindGit("p1", { account: "a1", repo: "o/r", branch: "main" })
+  await h.unbindGit("p1")
+  await h.gitPush("p1", "m")
+  await h.gitPull("p1")
+  await h.gitDeploy("p1")
 }
 
 describe("HostClient ↔ host seam contract (docs/adr/0002)", () => {

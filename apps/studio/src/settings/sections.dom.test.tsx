@@ -11,7 +11,7 @@ const section = (id: string, over: Partial<SettingsSection> = {}): SettingsSecti
 
 describe("built-in sections", () => {
   test("the built-in sections, General first, in group order", () => {
-    expect(SETTINGS_SECTIONS.map((s) => s.id)).toEqual(["general", "appearance", "agents", "models", "account", "security", "server", "about"])
+    expect(SETTINGS_SECTIONS.map((s) => s.id)).toEqual(["general", "appearance", "agents", "models", "account", "git", "security", "server", "about"])
     expect(SETTINGS_SECTIONS[0]!.id).toBe(DEFAULT_SETTINGS_SECTION)
   })
 

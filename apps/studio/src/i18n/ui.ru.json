@@ -278,6 +278,7 @@
     "update.useLocal": "Пока отключиться",
     "studio.projectContent": "Контент",
     "studio.projectGraph": "Граф",
-    "studio.projectDomain": "Домен и публикация"
+    "studio.projectDomain": "Домен и публикация",
+    "studio.projectGit": "Git"
   }
 }

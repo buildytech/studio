@@ -37,6 +37,9 @@ import type {
   ManagedRollback,
   ManagedStatus,
   DomainsInfo,
+  GitAccountsInfo,
+  GitRepo,
+  ProjectGitInfo,
   ManagedTokens,
   NetworkPolicy,
   NetworkSettings,
@@ -265,6 +268,26 @@ export class HttpHostClient {
   readonly publish = (id: string) => this.request<DomainsInfo>(`/projects/${encodeURIComponent(id)}/publish`, { method: "POST", body: "{}" })
   readonly unpublish = (id: string) =>
     this.request<DomainsInfo>(`/projects/${encodeURIComponent(id)}/unpublish`, { method: "POST", body: "{}" })
+  /** Git accounts (server only, ADR 0021): personal access tokens checked by the provider; never sent back. */
+  readonly gitAccounts = () => this.request<GitAccountsInfo>("/git/accounts")
+  readonly addGitAccount = (provider: string, token: string, baseUrl?: string) =>
+    this.request<GitAccountsInfo>("/git/accounts", { method: "POST", body: JSON.stringify(baseUrl ? { provider, token, baseUrl } : { provider, token }) })
+  readonly checkGitAccount = (account: string) =>
+    this.request<GitAccountsInfo>(`/git/accounts/${encodeURIComponent(account)}/check`, { method: "POST", body: "{}" })
+  readonly deleteGitAccount = (account: string) =>
+    this.request<GitAccountsInfo>(`/git/accounts/${encodeURIComponent(account)}`, { method: "DELETE" })
+  readonly gitRepos = (account: string) => this.request<{ repos: GitRepo[] }>(`/git/accounts/${encodeURIComponent(account)}/repos`)
+  readonly createGitRepo = (account: string, name: string, priv = true) =>
+    this.request<{ repo: GitRepo }>(`/git/accounts/${encodeURIComponent(account)}/repos`, { method: "POST", body: JSON.stringify({ name, private: priv }) })
+  /** The project's repository: bind, Push, Pull (fast-forward only) and Deploy from branch (pull, then Publish). */
+  readonly projectGit = (id: string) => this.request<ProjectGitInfo>(`/projects/${encodeURIComponent(id)}/git`)
+  readonly bindGit = (id: string, b: { account: string; repo: string; branch: string; authorName?: string; authorEmail?: string }) =>
+    this.request<ProjectGitInfo>(`/projects/${encodeURIComponent(id)}/git`, { method: "POST", body: JSON.stringify(b) })
+  readonly unbindGit = (id: string) => this.request<ProjectGitInfo>(`/projects/${encodeURIComponent(id)}/git`, { method: "DELETE" })
+  readonly gitPush = (id: string, message: string) =>
+    this.request<ProjectGitInfo>(`/projects/${encodeURIComponent(id)}/git/push`, { method: "POST", body: JSON.stringify({ message }) })
+  readonly gitPull = (id: string) => this.request<ProjectGitInfo>(`/projects/${encodeURIComponent(id)}/git/pull`, { method: "POST", body: "{}" })
+  readonly gitDeploy = (id: string) => this.request<ProjectGitInfo>(`/projects/${encodeURIComponent(id)}/git/deploy`, { method: "POST", body: "{}" })
   /** Managed mode: the project's own PostgreSQL database and read-only contract API (server only, ADR 0017). */
   readonly managed = (id: string) => this.request<ManagedStatus>(`/projects/${encodeURIComponent(id)}/managed`)
   readonly switchManaged = (id: string, locale?: string) =>

@@ -71,6 +71,27 @@ export function registerProjectSettingsContributions(): void {
     visible: (ctx) => ctx.domainsAvailable === true,
     href: (ctx) => `/p/${encodeURIComponent(ctx.project.id)}/settings/domain`,
   })
+
+  registerProjectMenuContext({
+    id: "git",
+    provide: async () => {
+      try {
+        const g = await api.gitAccounts()
+        return { gitAvailable: g.available === true }
+      } catch {
+        return { gitAvailable: false }
+      }
+    },
+  })
+
+  registerProjectMenuItem({
+    id: "git",
+    order: 50,
+    label: () => t("studio.projectGit"),
+    icon: "git-branch",
+    visible: (ctx) => ctx.gitAvailable === true,
+    href: (ctx) => `/p/${encodeURIComponent(ctx.project.id)}/settings/git`,
+  })
 }
 
 registerProjectSettingsContributions()

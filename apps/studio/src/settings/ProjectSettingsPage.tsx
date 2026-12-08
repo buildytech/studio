@@ -20,21 +20,26 @@ export type ProjectSettingsSection = {
   load: () => Promise<{ default: Component<{ projectId: string }> }>
   /**
    * Shown only when the host offers it for this project (`managed`: a server with a PostgreSQL cluster; `domains`: a
-   * server that serves custom domains, ADR 0020).
+   * server that serves custom domains, ADR 0020; `git`: a server with git accounts, ADR 0021).
    */
-  requires?: "managed" | "domains"
+  requires?: "managed" | "domains" | "git"
 }
 
 export const PROJECT_SETTINGS_SECTIONS: readonly ProjectSettingsSection[] = [
   { id: "network", icon: "globe", label: "project.section.network", load: () => import("./project/Network") },
   { id: "managed", icon: "database", label: "project.section.managed", load: () => import("./project/Managed"), requires: "managed" },
   { id: "domain", icon: "link", label: "project.section.domain", load: () => import("./project/Domain"), requires: "domains" },
+  { id: "git", icon: "git-branch", label: "project.section.git", load: () => import("./project/Git"), requires: "git" },
 ]
 
 /** The sections this host offers for the project. */
-export function visibleSections(managedAvailable: boolean, domainsAvailable = false): ProjectSettingsSection[] {
+export function visibleSections(managedAvailable: boolean, domainsAvailable = false, gitAvailable = false): ProjectSettingsSection[] {
   return PROJECT_SETTINGS_SECTIONS.filter(
-    (s) => !s.requires || (s.requires === "managed" && managedAvailable) || (s.requires === "domains" && domainsAvailable),
+    (s) =>
+      !s.requires ||
+      (s.requires === "managed" && managedAvailable) ||
+      (s.requires === "domains" && domainsAvailable) ||
+      (s.requires === "git" && gitAvailable),
   )
 }
 
@@ -61,13 +66,18 @@ export default function ProjectSettingsPage(): JSX.Element {
     () => params.id,
     (id) => api.domains(id).then((d) => d.available).catch(() => false),
   )
-  const sections = () => visibleSections(managed() === true, domains() === true)
+  const [git] = createResource(
+    () => params.id,
+    () => api.gitAccounts().then((g) => g.available).catch(() => false),
+  )
+  const sections = () => visibleSections(managed() === true, domains() === true, git() === true)
   const active = () => {
     const all = sections()
     const want = all.find((s) => s.id === params.section)
     // A hidden section asked by URL waits for the host's answer before falling back.
     if (!want && params.section === "managed" && managed.loading) return undefined
     if (!want && params.section === "domain" && domains.loading) return undefined
+    if (!want && params.section === "git" && git.loading) return undefined
     return want ?? all[0]
   }
   const base = () => `/p/${encodeURIComponent(params.id)}`
