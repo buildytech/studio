@@ -139,6 +139,9 @@ async function exercise(h: HostClient): Promise<void> {
   await h.gitPush("p1", "m")
   await h.gitPull("p1")
   await h.gitDeploy("p1")
+  await h.siteVariables("p1")
+  await h.saveSiteVariables("p1", { A: { value: "x" } })
+  await h.applySiteVariables("p1")
 }
 
 describe("HostClient ↔ host seam contract (docs/adr/0002)", () => {

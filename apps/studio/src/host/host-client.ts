@@ -40,6 +40,8 @@ import type {
   GitAccountsInfo,
   GitRepo,
   ProjectGitInfo,
+  SiteVariableInput,
+  SiteVariablesInfo,
   ManagedTokens,
   NetworkPolicy,
   NetworkSettings,
@@ -288,6 +290,12 @@ export class HttpHostClient {
     this.request<ProjectGitInfo>(`/projects/${encodeURIComponent(id)}/git/push`, { method: "POST", body: JSON.stringify({ message }) })
   readonly gitPull = (id: string) => this.request<ProjectGitInfo>(`/projects/${encodeURIComponent(id)}/git/pull`, { method: "POST", body: "{}" })
   readonly gitDeploy = (id: string) => this.request<ProjectGitInfo>(`/projects/${encodeURIComponent(id)}/git/deploy`, { method: "POST", body: "{}" })
+  /** Site variables: [[NAME]] macros of the project's files and records, values in macros.json (ADR 0022 of the host). */
+  readonly siteVariables = (id: string) => this.request<SiteVariablesInfo>(`/projects/${encodeURIComponent(id)}/variables`)
+  readonly saveSiteVariables = (id: string, values: Record<string, SiteVariableInput>) =>
+    this.request<SiteVariablesInfo>(`/projects/${encodeURIComponent(id)}/variables`, { method: "PUT", body: JSON.stringify({ values }) })
+  readonly applySiteVariables = (id: string, names?: string[]) =>
+    this.request<SiteVariablesInfo>(`/projects/${encodeURIComponent(id)}/variables/apply`, { method: "POST", body: JSON.stringify(names ? { names } : {}) })
   /** Managed mode: the project's own PostgreSQL database and read-only contract API (server only, ADR 0017). */
   readonly managed = (id: string) => this.request<ManagedStatus>(`/projects/${encodeURIComponent(id)}/managed`)
   readonly switchManaged = (id: string, locale?: string) =>

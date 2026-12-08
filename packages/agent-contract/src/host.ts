@@ -308,6 +308,27 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   { method: "POST", path: "/projects/:id/git/push" },
   { method: "POST", path: "/projects/:id/git/pull" },
   { method: "POST", path: "/projects/:id/git/deploy" },
+  /**
+   * Site variables (the host's ADR 0022): `[[NAME]]` macros in the project's files (content, templates, lang json,
+   * code constants, tests) and, for a managed site, in its records; values in `macros.json` at the project root
+   * (`{ macros: { NAME: { value?, source?, type?, group?, needs? } }, applied? }`, plain data the starter never reads).
+   * - `GET /projects/:id/variables` -> `{ file, exists, managed, siteRunning, dbError?, types, groups, remaining,
+   *   variables: [{ name, type, group, status: "empty" | "filled" | "applied" | "unused", value, source?, needs?,
+   *   count, places, appliedCount?, appliedPlaces?, default? }], entries: { [id]: { kind, slug, title } } }`.
+   *   A place is `path:line` or `db:<entry id>/<field>:line`.
+   * - `PUT /projects/:id/variables` `{ values: { NAME: { value, source?, type?, group? } } }` -> the same: writes
+   *   `macros.json` (each value checked against its type; an empty value clears it) and commits it.
+   * - `POST /projects/:id/variables/apply` `{ names?: string[] }` -> the same plus `apply: { commit?, files, records,
+   *   filled, reapplied, conflicts: [{ name, place, reason }] }`: replaces the macros that have a value (escaped for
+   *   the file type), writes a changed value again where it was applied, saves records through the site's API and
+   *   commits files and `macros.json` in one commit (revert it with git).
+   * Errors: 400 a value does not fit its type, 404 no such project, 409 the agent is working / an import runs / the site
+   * of a managed project is not running, 502 the site failed.
+   * Production Publish refuses while any `[[NAME]]` remains (409, the names in the message); previews are unaffected.
+   */
+  { method: "GET", path: "/projects/:id/variables" },
+  { method: "PUT", path: "/projects/:id/variables" },
+  { method: "POST", path: "/projects/:id/variables/apply" },
   { method: "GET", path: "/projects/:id/files" },
   { method: "GET", path: "/projects/:id/file" },
   { method: "PUT", path: "/projects/:id/file" },

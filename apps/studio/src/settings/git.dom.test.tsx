@@ -118,6 +118,6 @@ describe("Git accounts and Project settings > Git", () => {
     expect(plausibleRepo("site")).toBe(false)
     expect(plausibleRepo("https://x")).toBe(false)
     const { visibleSections } = await import("./ProjectSettingsPage")
-    expect(visibleSections(false, false, true).map((s) => s.id)).toEqual(["network", "git"])
+    expect(visibleSections(false, false, true).map((s) => s.id)).toEqual(["network", "git", "variables"])
   })
 })

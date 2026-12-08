@@ -166,8 +166,8 @@ describe("Project settings > Managed mode", () => {
     host.remove()
 
     const { visibleSections } = await import("./ProjectSettingsPage")
-    expect(visibleSections(false).map((s) => s.id)).toEqual(["network"])
-    expect(visibleSections(true).map((s) => s.id)).toEqual(["network", "managed"])
+    expect(visibleSections(false).map((s) => s.id)).toEqual(["network", "variables"])
+    expect(visibleSections(true).map((s) => s.id)).toEqual(["network", "managed", "variables"])
   })
 
   test("Connect agent issues a token once, lists and revokes tokens", async () => {

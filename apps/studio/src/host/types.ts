@@ -524,3 +524,45 @@ export type ProjectGitInfo = {
   pull?: { sha: string; upToDate: boolean; files: number; skipped: string[] | null }
   site?: DomainsInfo["site"]
 }
+
+/** Site variables (the host's ADR 0022): a [[NAME]] macro of the project with its uses and its value. */
+export type SiteVariableType = "text" | "multiline" | "email" | "phone" | "url" | "date"
+export type SiteVariableGroup = "contacts" | "legal" | "requisites" | "seo" | "other"
+export type SiteVariable = {
+  name: string
+  type: SiteVariableType
+  group: SiteVariableGroup
+  status: "empty" | "filled" | "applied" | "unused"
+  value: string
+  source?: string
+  needs?: string
+  count: number
+  /** `path:line` or `db:<entry id>/<field>:line`. */
+  places: string[]
+  appliedCount?: number
+  appliedPlaces?: string[]
+  default?: string
+}
+export type SiteVariablesApply = {
+  commit?: string
+  files: string[]
+  records: string[]
+  filled: number
+  reapplied: number
+  conflicts: { name: string; place: string; reason: string }[]
+  error?: string
+}
+export type SiteVariablesInfo = {
+  file: string
+  exists: boolean
+  managed: boolean
+  siteRunning: boolean
+  dbError?: string
+  types: SiteVariableType[]
+  groups: SiteVariableGroup[]
+  remaining: number
+  variables: SiteVariable[]
+  entries: Record<string, { kind: string; slug: string; title: string }>
+  apply?: SiteVariablesApply
+}
+export type SiteVariableInput = { value?: string; source?: string; type?: SiteVariableType | ""; group?: SiteVariableGroup | "" }

@@ -275,6 +275,18 @@
     },
     {
       "method": "GET",
+      "path": "/projects/:id/variables"
+    },
+    {
+      "method": "PUT",
+      "path": "/projects/:id/variables"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/variables/apply"
+    },
+    {
+      "method": "GET",
       "path": "/projects/:id/files"
     },
     {

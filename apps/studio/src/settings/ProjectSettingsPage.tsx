@@ -30,6 +30,7 @@ export const PROJECT_SETTINGS_SECTIONS: readonly ProjectSettingsSection[] = [
   { id: "managed", icon: "database", label: "project.section.managed", load: () => import("./project/Managed"), requires: "managed" },
   { id: "domain", icon: "link", label: "project.section.domain", load: () => import("./project/Domain"), requires: "domains" },
   { id: "git", icon: "git-branch", label: "project.section.git", load: () => import("./project/Git"), requires: "git" },
+  { id: "variables", icon: "file-text", label: "project.section.variables", load: () => import("./project/SiteVariables") },
 ]
 
 /** The sections this host offers for the project. */

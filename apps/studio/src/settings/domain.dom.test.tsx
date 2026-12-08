@@ -123,7 +123,7 @@ describe("Project settings > Domain", () => {
 
   test("the section is listed only when the host serves custom domains", async () => {
     const { visibleSections } = await import("./ProjectSettingsPage")
-    expect(visibleSections(false, false).map((s) => s.id)).toEqual(["network"])
-    expect(visibleSections(true, true).map((s) => s.id)).toEqual(["network", "managed", "domain"])
+    expect(visibleSections(false, false).map((s) => s.id)).toEqual(["network", "variables"])
+    expect(visibleSections(true, true).map((s) => s.id)).toEqual(["network", "managed", "domain", "variables"])
   })
 })
