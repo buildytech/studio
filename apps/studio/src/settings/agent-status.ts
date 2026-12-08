@@ -42,9 +42,9 @@ export function nextHidden(hidden: readonly string[], modelId: string, visible: 
   return [...set]
 }
 
-/** Models whose label or id contains every word of the query (case- and ё-insensitive); all of them for an empty one. */
+/** Models whose label or id contains every word of the query (case-insensitive; the Cyrillic yo, U+0451, matches U+0435); all of them for an empty one. */
 export function filterModels<M extends { id: string; label: string }>(models: readonly M[], query: string): M[] {
-  const norm = (s: string) => s.toLowerCase().replaceAll("ё", "е")
+  const norm = (s: string) => s.toLowerCase().replaceAll("\u0451", "\u0435")
   const words = norm(query).split(/\s+/).filter(Boolean)
   if (!words.length) return [...models]
   return models.filter((m) => {

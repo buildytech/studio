@@ -22,7 +22,7 @@ describe("hostNotices", () => {
     const notes = hostNotices({ ...full, agent_unsandboxed: true })
     expect(notes).toHaveLength(1)
     expect(notes[0]).toContain("without a sandbox")
-    expect(notes[0]).not.toContain("без песочницы")
+    expect(notes[0]).not.toContain("\u0431\u0435\u0437 \u043f\u0435\u0441\u043e\u0447\u043d\u0438\u0446\u044b")
     expect(hostNotices({ ...full, agent_unsandboxed: false })).toEqual([])
   })
   test("explains a missing host instead of a blank pane", () => {

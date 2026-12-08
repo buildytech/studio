@@ -72,8 +72,8 @@ describe("locales", () => {
     assertCatalog(previewEn, "en")
     assertCatalog(previewRu, "ru")
     assertSameKeysAndPlaceholders(previewEn.messages, previewRu.messages, "preview")
-    expect(ruDictionary.messages["editor.zipDownload"]).toBe("Скачать ZIP")
-    expect(ruDictionary.messages["editor.zipImport"]).toBe("Импорт ZIP")
+    expect(ruDictionary.messages["editor.zipDownload"]).toBe("\u0421\u043a\u0430\u0447\u0430\u0442\u044c ZIP")
+    expect(ruDictionary.messages["editor.zipImport"]).toBe("\u0418\u043c\u043f\u043e\u0440\u0442 ZIP")
   })
 
   test("detectLocale: English default, navigator.language, ?lang override", () => {

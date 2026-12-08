@@ -33,8 +33,8 @@ describe("built-in sections", () => {
     const text = (k: string) => (en.messages as Record<string, string>)[k] ?? ""
     const textRu = (k: string) => (ru.messages as Record<string, string>)[k] ?? ""
     expect(searchSections(SETTINGS_SECTIONS, "dark", text as never).map((s) => s.id)).toEqual(["appearance"])
-    expect(searchSections(SETTINGS_SECTIONS, "тёмная", textRu as never).map((s) => s.id)).toEqual(["appearance"])
-    expect(searchSections(SETTINGS_SECTIONS, "ТЕМНАЯ", textRu as never).map((s) => s.id)).toEqual(["appearance"])
+    expect(searchSections(SETTINGS_SECTIONS, "\u0442\u0451\u043c\u043d\u0430\u044f", textRu as never).map((s) => s.id)).toEqual(["appearance"])
+    expect(searchSections(SETTINGS_SECTIONS, "\u0422\u0415\u041c\u041d\u0410\u042f", textRu as never).map((s) => s.id)).toEqual(["appearance"])
     expect(searchSections(SETTINGS_SECTIONS, "cursor key", text as never).map((s) => s.id)).toEqual(["models"])
     expect(searchSections(SETTINGS_SECTIONS, "  ", text as never)).toHaveLength(SETTINGS_SECTIONS.length)
     expect(searchSections(SETTINGS_SECTIONS, "zzz", text as never)).toHaveLength(0)

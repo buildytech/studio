@@ -65,9 +65,9 @@ export function resolveSection(list: readonly SettingsSection[], id: string | un
   return list.find((s) => s.id === id) ?? list[0]
 }
 
-/** Sections whose label, lead or keywords contain every word of the query (case- and ё-insensitive). */
+/** Sections whose label, lead or keywords contain every word of the query (case-insensitive; the Cyrillic yo, U+0451, matches U+0435). */
 export function searchSections(list: readonly SettingsSection[], query: string, text: (key: SettingsKey) => string): SettingsSection[] {
-  const norm = (s: string) => s.toLowerCase().replaceAll("ё", "е")
+  const norm = (s: string) => s.toLowerCase().replaceAll("\u0451", "\u0435")
   const words = norm(query).split(/\s+/).filter(Boolean)
   if (!words.length) return [...list]
   return list.filter((s) => {
