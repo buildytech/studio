@@ -9,7 +9,7 @@ Theme. New project sections (Network & tools, managed mode, later the graph and 
 meant editing that menu each time, and mixing project actions with the user's account.
 
 The owner asked for a project dropdown of its own, in the project toolbar, whose items can be extended without
-editing the menu, with the label "Project" / "Проект" (not the project name).
+editing the menu, with the label "Project", translated in `ui.ru.json` (not the project name).
 
 ## Decision
 

@@ -1,6 +1,6 @@
 # ADR 0004 — Exceptions: markdown, CodeMirror, mermaid
 
-Status: accepted (2026-11-24, owner t151u: «маркдаун пока не нужен»)
+Status: accepted (2026-11-24, owner t151u, translated: "markdown is not needed for now")
 
 ## Context
 

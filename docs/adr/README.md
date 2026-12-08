@@ -16,3 +16,6 @@
 | [0012](0012-site-graph.md) | Site graph for managed sites: graphology, ForceAtlas2 in a worker, Solid SVG | accepted |
 
 Format: context, decision, consequences. A decision changes only by a new ADR that supersedes the old one.
+
+The host's records (server, agents, editions, managed mode) are in
+[vibechat-desktop](https://github.com/buildytech/vibechat-desktop/blob/main/docs/adr/README.md).
