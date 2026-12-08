@@ -4,7 +4,7 @@
  */
 import { For, type JSX } from "solid-js"
 import { Dynamic } from "solid-js/web"
-import { ArrowLeft, Bot, Check, Database, Globe, Info, Monitor, Moon, Palette, Search, Server, SlidersHorizontal, Sun, User, type IconNode } from "lucide"
+import { ArrowLeft, Bot, Check, Database, Globe, Info, Lock, Monitor, Moon, Palette, Search, Server, SlidersHorizontal, Sun, User, type IconNode } from "lucide"
 import { LucideIcon as Frame } from "../compose"
 
 const GLYPHS = {
@@ -14,6 +14,7 @@ const GLYPHS = {
   database: Database,
   globe: Globe,
   info: Info,
+  lock: Lock,
   monitor: Monitor,
   moon: Moon,
   palette: Palette,

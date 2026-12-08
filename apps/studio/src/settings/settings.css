@@ -344,3 +344,7 @@
 .managed-backup { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.5rem 0; border-top: 1px solid var(--border); }
 .managed-file-pick { position: relative; overflow: hidden; display: inline-flex; align-items: center; }
 .managed-file { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* Security: the authenticator QR code and the one-time recovery codes. */
+.settings-qr { width: 200px; height: 200px; image-rendering: pixelated; }
+.settings-recovery { columns: 2; padding-left: 1.2rem; font-family: var(--font-mono, monospace); }

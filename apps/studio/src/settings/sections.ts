@@ -12,6 +12,7 @@ export const SETTINGS_SECTIONS = defineSettingsSections([
   { id: "agents", group: "agent", order: 5, icon: "bot", label: "section.agents", storage: ["server"], load: () => import("./sections/Agents") },
   { id: "models", group: "agent", order: 10, icon: "bot", label: "section.models", storage: ["server"], load: () => import("./sections/Models") },
   { id: "account", group: "agent", order: 20, icon: "user", label: "section.account", storage: ["server"], load: () => import("./sections/Account") },
+  { id: "security", group: "system", order: 5, icon: "lock", label: "section.security", storage: ["server"], visible: (ctx) => ctx.conn === null, load: () => import("./sections/Security") },
   { id: "server", group: "system", order: 10, icon: "server", label: "section.server", storage: ["desktop", "server"], load: () => import("./sections/Server") },
   { id: "about", group: "system", order: 20, icon: "info", label: "section.about", storage: ["desktop", "server"], load: () => import("./sections/About") },
 ])

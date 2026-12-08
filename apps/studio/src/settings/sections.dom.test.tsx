@@ -10,8 +10,8 @@ const section = (id: string, over: Partial<SettingsSection> = {}): SettingsSecti
   ({ id, group: "app", order: 1, icon: "info", label: "section.about", storage: ["client"], load: noop, ...over }) as SettingsSection
 
 describe("built-in sections", () => {
-  test("the built-in seven, General first, in group order", () => {
-    expect(SETTINGS_SECTIONS.map((s) => s.id)).toEqual(["general", "appearance", "agents", "models", "account", "server", "about"])
+  test("the built-in sections, General first, in group order", () => {
+    expect(SETTINGS_SECTIONS.map((s) => s.id)).toEqual(["general", "appearance", "agents", "models", "account", "security", "server", "about"])
     expect(SETTINGS_SECTIONS[0]!.id).toBe(DEFAULT_SETTINGS_SECTION)
   })
 
@@ -89,5 +89,13 @@ describe("pages", () => {
     skins[0]!.click()
     expect(document.documentElement.dataset.skin).toBeUndefined()
     host.remove()
+  })
+})
+
+describe("security section", () => {
+  test("shows in a plain browser only (the desktop app signs in through its tunnel)", () => {
+    const sec = SETTINGS_SECTIONS.find((s) => s.id === "security")!
+    expect(sec.visible!({ conn: null, caps: null })).toBe(true)
+    expect(sec.visible!({ conn: {} as never, caps: null })).toBe(false)
   })
 })
