@@ -266,6 +266,43 @@ export type ManagedStatus = {
   cluster?: { version: string }
 }
 
+/** A DNS record the owner adds at their DNS provider for a custom domain (`name` is the full name). */
+export type DomainRecord = { type: "A" | "CNAME" | "TXT"; name: string; value: string; purpose: "route" | "verify" | "www" }
+
+export type DomainStatus = "pending" | "verified" | "error"
+
+/** The project's custom domain (the host's ADR 0020). */
+export type ProjectDomain = {
+  host: string
+  /** An apex (example.com): routed by A records; `www` redirects to it. */
+  apex: boolean
+  www?: string
+  status: DomainStatus
+  error?: string
+  /** The domain shares its registrable domain with the Studio (allowed, but weaker isolation). */
+  sameSiteWithStudio?: boolean
+  checkedAt?: string
+  verifiedAt?: string
+  records: DomainRecord[]
+}
+
+export type SiteState = "off" | "building" | "starting" | "live" | "failed"
+
+/** `GET /projects/:id/domains`: the custom domain and the published (production) site. */
+export type DomainsInfo = {
+  /** false: this host serves no custom domains (the desktop app): the section is hidden. */
+  available: boolean
+  reason?: string
+  /** The CNAME target (e.g. sites.buildy.tw) and its IPv4 addresses (the apex A records). */
+  target: string
+  addresses: string[]
+  tier: string
+  domain: ProjectDomain | null
+  site: { state: SiteState; step?: string; error?: string; url?: string; publishedAt?: string }
+  canPublish: boolean
+  publishBlocked?: string
+}
+
 /** A site API token as the host lists it (no secret, no hash; managed mode phase 2). */
 export type ManagedToken = {
   id: string

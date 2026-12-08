@@ -18,18 +18,24 @@ export type ProjectSettingsSection = {
   /** Menu label and panel title; `${label}.lead` must exist. */
   label: Extract<SettingsKey, `project.section.${string}`>
   load: () => Promise<{ default: Component<{ projectId: string }> }>
-  /** Shown only when the host offers it for this project (`managed`: a server with a PostgreSQL cluster). */
-  requires?: "managed"
+  /**
+   * Shown only when the host offers it for this project (`managed`: a server with a PostgreSQL cluster; `domains`: a
+   * server that serves custom domains, ADR 0020).
+   */
+  requires?: "managed" | "domains"
 }
 
 export const PROJECT_SETTINGS_SECTIONS: readonly ProjectSettingsSection[] = [
   { id: "network", icon: "globe", label: "project.section.network", load: () => import("./project/Network") },
   { id: "managed", icon: "database", label: "project.section.managed", load: () => import("./project/Managed"), requires: "managed" },
+  { id: "domain", icon: "link", label: "project.section.domain", load: () => import("./project/Domain"), requires: "domains" },
 ]
 
 /** The sections this host offers for the project. */
-export function visibleSections(managedAvailable: boolean): ProjectSettingsSection[] {
-  return PROJECT_SETTINGS_SECTIONS.filter((s) => s.requires !== "managed" || managedAvailable)
+export function visibleSections(managedAvailable: boolean, domainsAvailable = false): ProjectSettingsSection[] {
+  return PROJECT_SETTINGS_SECTIONS.filter(
+    (s) => !s.requires || (s.requires === "managed" && managedAvailable) || (s.requires === "domains" && domainsAvailable),
+  )
 }
 
 const components = new Map<string, Component<{ projectId: string }>>()
@@ -51,12 +57,17 @@ export default function ProjectSettingsPage(): JSX.Element {
     () => params.id,
     (id) => api.managed(id).then((m) => m.available).catch(() => false),
   )
-  const sections = () => visibleSections(managed() === true)
+  const [domains] = createResource(
+    () => params.id,
+    (id) => api.domains(id).then((d) => d.available).catch(() => false),
+  )
+  const sections = () => visibleSections(managed() === true, domains() === true)
   const active = () => {
     const all = sections()
     const want = all.find((s) => s.id === params.section)
     // A hidden section asked by URL waits for the host's answer before falling back.
     if (!want && params.section === "managed" && managed.loading) return undefined
+    if (!want && params.section === "domain" && domains.loading) return undefined
     return want ?? all[0]
   }
   const base = () => `/p/${encodeURIComponent(params.id)}`

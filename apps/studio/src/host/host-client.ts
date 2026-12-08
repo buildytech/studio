@@ -36,6 +36,7 @@ import type {
   ManagedIssuedToken,
   ManagedRollback,
   ManagedStatus,
+  DomainsInfo,
   ManagedTokens,
   NetworkPolicy,
   NetworkSettings,
@@ -253,6 +254,17 @@ export class HttpHostClient {
   readonly network = (id: string) => this.request<NetworkSettings>(`/projects/${encodeURIComponent(id)}/network`)
   readonly putNetwork = (id: string, policy: NetworkPolicy) =>
     this.request<NetworkSettings>(`/projects/${encodeURIComponent(id)}/network`, { method: "PUT", body: JSON.stringify(policy) })
+  /** Custom domain and publishing (server only, ADR 0020): the production build on the project's own domain. */
+  readonly domains = (id: string) => this.request<DomainsInfo>(`/projects/${encodeURIComponent(id)}/domains`)
+  readonly setDomain = (id: string, host: string) =>
+    this.request<DomainsInfo>(`/projects/${encodeURIComponent(id)}/domains`, { method: "POST", body: JSON.stringify({ host }) })
+  readonly verifyDomain = (id: string) =>
+    this.request<DomainsInfo>(`/projects/${encodeURIComponent(id)}/domains/verify`, { method: "POST", body: "{}" })
+  readonly removeDomain = (id: string) =>
+    this.request<DomainsInfo>(`/projects/${encodeURIComponent(id)}/domains/remove`, { method: "POST", body: "{}" })
+  readonly publish = (id: string) => this.request<DomainsInfo>(`/projects/${encodeURIComponent(id)}/publish`, { method: "POST", body: "{}" })
+  readonly unpublish = (id: string) =>
+    this.request<DomainsInfo>(`/projects/${encodeURIComponent(id)}/unpublish`, { method: "POST", body: "{}" })
   /** Managed mode: the project's own PostgreSQL database and read-only contract API (server only, ADR 0017). */
   readonly managed = (id: string) => this.request<ManagedStatus>(`/projects/${encodeURIComponent(id)}/managed`)
   readonly switchManaged = (id: string, locale?: string) =>

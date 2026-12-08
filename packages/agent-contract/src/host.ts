@@ -247,6 +247,29 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   { method: "GET", path: "/projects/:id/managed/media/:file" },
   { method: "GET", path: "/projects/:id/managed/drafts/:sid/:entry" },
   { method: "PUT", path: "/projects/:id/managed/drafts/:sid/:entry" },
+  /**
+   * Custom domain and publishing (the host's ADR 0020, server only): the project's own domain (one per project on the
+   * Regular license, plus `www` of an apex) serves the PRODUCTION build of a managed site, never the preview.
+   * - `GET domains` -> `{ available, reason?, target, addresses, tier, domain: null | { host, apex, www?, status:
+   *   "pending" | "verified" | "error", error?, sameSiteWithStudio?, checkedAt?, verifiedAt?, records: [{ type, name,
+   *   value, purpose: "route" | "verify" | "www" }] }, site: { state: "off" | "building" | "starting" | "live" |
+   *   "failed", step?, error?, url?, publishedAt? }, canPublish, publishBlocked? }`. `available: false` = this host
+   *   serves no custom domains (the desktop app, or a server without a sites target): hide the feature.
+   * - `POST domains` `{ host }` -> the same: sets the project's domain (a new verification token; the DNS records to
+   *   add are in `domain.records`). `POST domains/verify` -> the same, after a DNS check now (the host also rechecks
+   *   by itself). `POST domains/remove` -> the same: the domain is removed and the site unpublished.
+   * - `POST publish` -> 202 and the same: builds the production binary and starts it (`APP_ENV=production`,
+   *   `APP_URL=https://<host>`); poll `GET domains` for `site.state`. `POST unpublish` -> the same: the domain stops
+   *   serving at once.
+   * Errors: 400 invalid domain, 404 no such project, 409 not available / domain taken by a verified project / not
+   * verified / not a managed site / a publish is running.
+   */
+  { method: "GET", path: "/projects/:id/domains" },
+  { method: "POST", path: "/projects/:id/domains" },
+  { method: "POST", path: "/projects/:id/domains/verify" },
+  { method: "POST", path: "/projects/:id/domains/remove" },
+  { method: "POST", path: "/projects/:id/publish" },
+  { method: "POST", path: "/projects/:id/unpublish" },
   { method: "GET", path: "/projects/:id/files" },
   { method: "GET", path: "/projects/:id/file" },
   { method: "PUT", path: "/projects/:id/file" },

@@ -203,6 +203,30 @@
     },
     {
       "method": "GET",
+      "path": "/projects/:id/domains"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/domains"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/domains/verify"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/domains/remove"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/publish"
+    },
+    {
+      "method": "POST",
+      "path": "/projects/:id/unpublish"
+    },
+    {
+      "method": "GET",
       "path": "/projects/:id/files"
     },
     {

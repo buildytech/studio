@@ -121,6 +121,12 @@ async function exercise(h: HostClient): Promise<void> {
   await h.sendFollowUpNow("p1", "s1", "q1")
   await h.importAgentSession("p1", {})
   await h.runFeedback("p1", "r1", { rating: "up" })
+  await h.domains("p1")
+  await h.setDomain("p1", "blog.example.org")
+  await h.verifyDomain("p1")
+  await h.removeDomain("p1")
+  await h.publish("p1")
+  await h.unpublish("p1")
 }
 
 describe("HostClient ↔ host seam contract (docs/adr/0002)", () => {

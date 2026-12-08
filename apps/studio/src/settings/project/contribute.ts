@@ -50,6 +50,27 @@ export function registerProjectSettingsContributions(): void {
     visible: (ctx) => ctx.managedAvailable === true,
     href: (ctx) => `/p/${encodeURIComponent(ctx.project.id)}/settings/managed`,
   })
+
+  registerProjectMenuContext({
+    id: "domains",
+    provide: async (project) => {
+      try {
+        const d = await api.domains(project.id)
+        return { domainsAvailable: d.available === true }
+      } catch {
+        return { domainsAvailable: false }
+      }
+    },
+  })
+
+  registerProjectMenuItem({
+    id: "domain",
+    order: 40,
+    label: () => t("studio.projectDomain"),
+    icon: "external-link",
+    visible: (ctx) => ctx.domainsAvailable === true,
+    href: (ctx) => `/p/${encodeURIComponent(ctx.project.id)}/settings/domain`,
+  })
 }
 
 registerProjectSettingsContributions()

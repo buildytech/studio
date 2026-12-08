@@ -8,10 +8,12 @@ import {
 } from "../../project-menu/registry"
 
 let available = false
+let domainsAvailable = false
 
 mock.module("../../api", () => ({
   api: {
     managed: async () => ({ available }),
+    domains: async () => ({ available: domainsAvailable }),
   },
 }))
 
@@ -22,6 +24,7 @@ const project: ProjectRef = { id: "demo", name: "Demo" }
 describe("project settings menu contributions", () => {
   beforeEach(() => {
     available = false
+    domainsAvailable = false
     resetProjectMenuForTests()
     registerProjectSettingsContributions()
   })
@@ -46,5 +49,14 @@ describe("project settings menu contributions", () => {
     expect(items.map((i) => i.id)).toEqual(["settings", "network", "managed"])
     expect(items.at(-1)!.href(ctx)).toBe("/p/demo/settings/managed")
     expect(projectMenuLabel(items.at(-1)!, ctx)).toBe("Managed mode")
+  })
+
+  test("Domain & publish appears only when the host serves custom domains", async () => {
+    domainsAvailable = true
+    const ctx = await buildProjectMenuContext(project)
+    const items = visibleProjectMenuItems(ctx)
+    expect(items.map((i) => i.id)).toEqual(["settings", "network", "domain"])
+    expect(items.at(-1)!.href(ctx)).toBe("/p/demo/settings/domain")
+    expect(projectMenuLabel(items.at(-1)!, ctx)).toBe("Domain & publish")
   })
 })

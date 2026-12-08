@@ -277,6 +277,7 @@
     "update.title": "Update needed",
     "update.useLocal": "Disconnect meanwhile",
     "studio.projectContent": "Content",
-    "studio.projectGraph": "Graph"
+    "studio.projectGraph": "Graph",
+    "studio.projectDomain": "Domain & publish"
   }
 }
