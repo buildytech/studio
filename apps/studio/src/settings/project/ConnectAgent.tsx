@@ -175,8 +175,13 @@ export default function ConnectAgent(props: { projectId: string }): JSX.Element 
             <Box tag="li">
               <Text tag="span" class="settings-card-sub">{tset(e.key)}</Text>
               <Show when={/^https?:/.test(e.url)} fallback={<Text tag="code">{e.url}</Text>}>
-                <Link href={e.url} target="_blank" rel="noopener noreferrer">{e.url}</Link>
+                <Show when={e.key === "connect.mcp"} fallback={<Link href={e.url} target="_blank" rel="noopener noreferrer">{e.url}</Link>}>
+                  <Text tag="code" data-connect-mcp-url>{e.url}</Text>
+                </Show>
               </Show>
+              <Button class="btn ghost" type="button" data-connect-copy-url={e.key} aria-label={tset("connect.copyUrl")} onClick={() => void copy(e.key, e.url)}>
+                {copied() === e.key ? tset("connect.copied") : tset("connect.copyUrl")}
+              </Button>
             </Box>
           )}
         </For>

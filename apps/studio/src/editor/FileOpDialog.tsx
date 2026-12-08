@@ -1,4 +1,5 @@
 import { Show, createMemo, createSignal, onMount, type JSX } from "solid-js"
+import { Portal } from "solid-js/web"
 import { Box, Button, Form, Input, Label, Text } from "../primitives"
 import { t } from "../i18n"
 import { validateOpPath, type FileOpRequest } from "./file-ops"
@@ -108,6 +109,7 @@ export function FileOpDialog(props: FileOpDialogProps): JSX.Element {
   const destructive = req.kind === "delete" || req.kind === "discard"
 
   return (
+    <Portal>
     <Box
       class="modal-backdrop"
       role="presentation"
@@ -171,5 +173,6 @@ export function FileOpDialog(props: FileOpDialogProps): JSX.Element {
         </Form>
       </Box>
     </Box>
+    </Portal>
   )
 }

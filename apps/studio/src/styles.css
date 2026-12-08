@@ -472,7 +472,8 @@ button, input { font: inherit; }
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  /* Dialogs render in a portal on <body>, above every panel, splitter and the chat. */
+  z-index: 1000;
   display: grid;
   place-items: center;
   padding: 1rem;

@@ -1,4 +1,5 @@
 import { For, Show, createEffect, createSignal, onCleanup, type JSX } from "solid-js"
+import { Portal } from "solid-js/web"
 import { A, useNavigate } from "@solidjs/router"
 import {
   api,
@@ -91,6 +92,25 @@ export function Projects(props: { user: User }): JSX.Element {
   const viewProject = (p: Project) => {
     setMenuId(null)
     window.open(projectPreviewUrl(p), "_blank", "noopener,noreferrer")
+  }
+
+  const isLive = (p: Project) => p.status === "running"
+
+  /** Stop or start the project's preview from its card (the label follows its state). */
+  const togglePreview = async (p: Project) => {
+    setMenuId(null)
+    setBusyId(p.id)
+    setError("")
+    setNotice("")
+    try {
+      if (isLive(p)) await api.stop(p.id)
+      else await api.ensure(p.id)
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : t("projects.toggleFailed"))
+    } finally {
+      setBusyId(null)
+    }
   }
 
   const cloneProject = async (p: Project) => {
@@ -236,8 +256,20 @@ export function Projects(props: { user: User }): JSX.Element {
                     </Button>
                     <Show when={menuId() === p.id}>
                       <Box class="card-menu-dropdown" role="menu">
-                        <Button type="button" role="menuitem" onClick={() => viewProject(p)}>
-                          {t("projects.view")}
+                        <Button type="button" role="menuitem" data-card-open onClick={() => { setMenuId(null); navigate(`/p/${p.id}`) }}>
+                          {t("projects.open")}
+                        </Button>
+                        <Button type="button" role="menuitem" data-card-settings onClick={() => { setMenuId(null); navigate(`/p/${p.id}/settings`) }}>
+                          {t("nav.settings")}
+                        </Button>
+                        <Button
+                          type="button"
+                          role="menuitem"
+                          disabled={busyId() === p.id}
+                          data-card-toggle={isLive(p) ? "stop" : "start"}
+                          onClick={() => void togglePreview(p)}
+                        >
+                          {isLive(p) ? t("projects.stop") : t("projects.start")}
                         </Button>
                         <Button
                           type="button"
@@ -247,6 +279,7 @@ export function Projects(props: { user: User }): JSX.Element {
                         >
                           {t("projects.clone")}
                         </Button>
+                        <Box class="card-menu-sep" role="separator" />
                         <Button
                           type="button"
                           role="menuitem"
@@ -259,6 +292,11 @@ export function Projects(props: { user: User }): JSX.Element {
                     </Show>
                   </Box>
 
+                  <Show when={isLive(p)}>
+                    <Button type="button" class="btn card-view-btn" data-card-view onClick={() => viewProject(p)}>
+                      {t("projects.view")}
+                    </Button>
+                  </Show>
                   <A href={`/p/${p.id}`} class="project-card-link">
                     <Box class="project-thumb" aria-hidden="true">
                       <Box class="thumb-placeholder">
@@ -286,6 +324,7 @@ export function Projects(props: { user: User }): JSX.Element {
 
       <Show when={deleteTarget()}>
         {(p) => (
+          <Portal>
           <Box
             class="modal-backdrop"
             role="presentation"
@@ -344,6 +383,7 @@ export function Projects(props: { user: User }): JSX.Element {
               </Form>
             </Box>
           </Box>
+          </Portal>
         )}
       </Show>
     </Box>

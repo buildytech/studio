@@ -1,4 +1,5 @@
 import { For, Show, createEffect, createMemo, createResource, createSignal, on, onCleanup, type JSX } from "solid-js"
+import { Portal } from "solid-js/web"
 import { A, useNavigate, useParams } from "@solidjs/router"
 import { EditorY, bodyOfMarkdown } from "@ui8kit/editory-solid"
 import type { LongreadLabels } from "editory"
@@ -358,6 +359,7 @@ function ArticleEditor(props: {
   let timer: ReturnType<typeof setTimeout> | undefined
   let saving: Promise<void> | null = null
 
+  createEffect(on(() => doc().title, () => queueMicrotask(() => growTitle(document.querySelector<HTMLTextAreaElement>("textarea[data-content-title]")))))
   const docOf = (e: ContentEntry): Doc => ({ title: e.title ?? "", excerpt: e.excerpt ?? "", cover: coverOf(e), content: e.content ?? "" })
   const show = (e: ContentEntry) => {
     setEntry(e)
@@ -585,8 +587,13 @@ function ArticleEditor(props: {
               </Show>
               </Show>
             </Box>
-            <Input class="content-title" placeholder={tc("doc.titlePlaceholder")} aria-label={tc("doc.titlePlaceholder")} value={doc().title}
-              readOnly={mode() === "viewing"} onInput={(e) => change({ title: e.currentTarget.value })} data-content-title />
+            <Textarea class="content-title" rows={1} placeholder={tc("doc.titlePlaceholder")} aria-label={tc("doc.titlePlaceholder")} value={doc().title}
+              readOnly={mode() === "viewing"} onKeyDown={titleKeyDown} onInput={(e) => {
+                const one = oneLineTitle(e.currentTarget.value)
+                if (one !== e.currentTarget.value) e.currentTarget.value = one
+                growTitle(e.currentTarget)
+                change({ title: one })
+              }} data-content-title />
             <Textarea class="content-excerpt" rows={2} placeholder={tc("doc.excerptPlaceholder")} aria-label={tc("doc.excerpt")} value={doc().excerpt}
               readOnly={mode() === "viewing"} onInput={(e) => change({ excerpt: e.currentTarget.value })} data-content-excerpt />
             <Show when={metaFields().length > 0}>
@@ -714,6 +721,7 @@ function MetaInput(props: { field: ContentKindField; value: unknown; readOnly: b
 
 function Modal(props: { title: string; onClose: () => void; children: JSX.Element }): JSX.Element {
   return (
+    <Portal>
     <Box class="modal-backdrop" role="presentation" onClick={() => props.onClose()} onKeyDown={(e) => { if (e.key === "Escape") props.onClose() }}>
       <Box class="modal-card content-modal" role="dialog" aria-modal="true" aria-label={props.title} onClick={(e) => e.stopPropagation()}>
         <Box class="content-modal-head">
@@ -723,6 +731,7 @@ function Modal(props: { title: string; onClose: () => void; children: JSX.Elemen
         {props.children}
       </Box>
     </Box>
+    </Portal>
   )
 }
 
@@ -981,4 +990,21 @@ function AgentPanel(props: {
       </Show>
     </Box>
   )
+}
+
+/** A title is one logical line: line breaks (typed or pasted) become spaces. */
+export function oneLineTitle(v: string): string {
+  return v.replace(/\r?\n|\r/g, " ")
+}
+
+/** Enter does not break the title (the field wraps long titles on its own). */
+function titleKeyDown(e: KeyboardEvent): void {
+  if (e.key === "Enter") e.preventDefault()
+}
+
+/** The title field grows with its text (CSS field-sizing where the engine has it; else from its scroll height). */
+function growTitle(el: HTMLTextAreaElement | null): void {
+  if (!el || (typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content"))) return
+  el.style.height = "auto"
+  el.style.height = `${el.scrollHeight}px`
 }

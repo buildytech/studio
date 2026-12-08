@@ -400,7 +400,7 @@ export default function PreviewPanel(props: StudioPanelProps): JSX.Element {
               onClick={() => setDataOpen(true)}
               data-preview-data-open
             >
-              <AppIcon name="database" size={15} />
+              <AppIcon name="database-reset" size={15} />
             </Button>
           </Show>
           <Button

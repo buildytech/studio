@@ -34,7 +34,7 @@ async function mount(over: Partial<PreviewDataDialogProps> = {}) {
     onClose: () => calls.push("close"),
     ...over,
   }
-  render(() => <PreviewDataDialog {...props} />, host)
+  render(() => <PreviewDataDialog {...props} mount={host} />, host)
   await new Promise((r) => setTimeout(r, 0))
   return { host, calls }
 }

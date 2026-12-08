@@ -138,6 +138,12 @@
   color: var(--text-strong);
   outline: none;
   padding: 0;
+  width: 100%;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  field-sizing: content;
+  min-height: calc(2rem * 1.25);
 }
 .content-excerpt {
   border: 0;

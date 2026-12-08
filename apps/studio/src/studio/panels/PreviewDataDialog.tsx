@@ -1,4 +1,5 @@
 import { Show, createMemo, createSignal, onMount, type JSX } from "solid-js"
+import { Portal } from "solid-js/web"
 import { Box, Button, Text } from "../../primitives"
 import { tprev } from "../../i18n/preview"
 import { backupTime, dataOutcome, latestBackup, seedKey, type PreviewDataMode, type PreviewDataOutcome } from "../../preview-data"
@@ -11,6 +12,8 @@ export type PreviewDataDialogProps = {
   /** The action finished and the host restarted (or tried to restart) the preview: the panel follows the new start. */
   onDone: (result: PreviewDataResult) => void
   onClose: () => void
+  /** Where the dialog layer mounts (default document.body, above the panels and the chat); tests pass their host. */
+  mount?: Node
 }
 
 /**
@@ -55,6 +58,7 @@ export function PreviewDataDialog(props: PreviewDataDialogProps): JSX.Element {
   const canRun = () => !loading() && !(mode() === "reset" && info()?.tooLarge) && !(mode() === "restore" && !latest())
 
   return (
+    <Portal mount={props.mount}>
     <Box
       class="modal-backdrop"
       role="presentation"
@@ -141,5 +145,6 @@ export function PreviewDataDialog(props: PreviewDataDialogProps): JSX.Element {
         </Show>
       </Box>
     </Box>
+    </Portal>
   )
 }
