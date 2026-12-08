@@ -328,6 +328,9 @@ export type ManagedConnect = {
   api?: string
   openapi?: string
   mcp?: string
+  /** This machine only: http://127.0.0.1:<port>/p/<id>/mcp, for MCP clients where *.localhost does not resolve (Windows). */
+  mcpLoopback?: string
+  apiLoopback?: string
   apiPath: string
   openapiPath: string
   mcpPath: string

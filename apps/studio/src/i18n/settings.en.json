@@ -63,6 +63,7 @@
     "connect.issuedTitle": "Token “{name}” created",
     "connect.lastUsed": "last used {date}",
     "connect.lead": "Outside agents (Claude, Cursor, ChatGPT, your scripts) read and edit this site's content through its MCP server or REST API with a token. Tokens live in the site's database as hashes; a secret is shown once.",
+    "connect.mcpLoopback": "MCP server (127.0.0.1: Windows, scripts)",
     "connect.mcp": "MCP server",
     "connect.name": "Name",
     "connect.namePlaceholder": "Claude on my laptop",

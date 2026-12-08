@@ -63,6 +63,7 @@
     "connect.issuedTitle": "Токен «{name}» создан",
     "connect.lastUsed": "последнее использование {date}",
     "connect.lead": "Внешние агенты (Claude, Cursor, ChatGPT, ваши скрипты) читают и правят контент сайта через его MCP-сервер или REST API по токену. Токены хранятся в базе сайта в виде хешей; секрет показывается один раз.",
+    "connect.mcpLoopback": "MCP-сервер (127.0.0.1: Windows, скрипты)",
     "connect.mcp": "MCP-сервер",
     "connect.name": "Название",
     "connect.namePlaceholder": "Claude на ноутбуке",

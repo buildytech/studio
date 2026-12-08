@@ -150,6 +150,7 @@ export default function ConnectAgent(props: { projectId: string }): JSX.Element 
     if (!c) return []
     return [
       { key: "connect.mcp", url: c.mcp ?? c.mcpPath },
+      ...(c.mcpLoopback ? [{ key: "connect.mcpLoopback" as SettingsKey, url: c.mcpLoopback }] : []),
       { key: "connect.rest", url: c.api ?? c.apiPath },
       { key: "connect.openapi", url: c.openapi ?? c.openapiPath },
     ]
@@ -175,7 +176,7 @@ export default function ConnectAgent(props: { projectId: string }): JSX.Element 
             <Box tag="li">
               <Text tag="span" class="settings-card-sub">{tset(e.key)}</Text>
               <Show when={/^https?:/.test(e.url)} fallback={<Text tag="code">{e.url}</Text>}>
-                <Show when={e.key === "connect.mcp"} fallback={<Link href={e.url} target="_blank" rel="noopener noreferrer">{e.url}</Link>}>
+                <Show when={e.key === "connect.mcp" || e.key === "connect.mcpLoopback"} fallback={<Link href={e.url} target="_blank" rel="noopener noreferrer">{e.url}</Link>}>
                   <Text tag="code" data-connect-mcp-url>{e.url}</Text>
                 </Show>
               </Show>
