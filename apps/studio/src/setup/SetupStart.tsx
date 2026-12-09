@@ -6,6 +6,7 @@ import { ts, type SetupKey } from "../i18n/setup"
 import { Box, Button, Form, Input, Label, Text, Textarea } from "../primitives"
 import { PHASES } from "./model"
 import { EditionPicker, type EditionChoice } from "../edition/EditionPicker"
+import { DomainFields, type DomainNames } from "../domain/DomainFields"
 
 export type StartForm = {
   address: string
@@ -18,6 +19,9 @@ export type StartForm = {
   setEdition: (c: EditionChoice | null) => void
   editionReady: boolean
   parseEdition: (edition: string) => Promise<DesktopEditionInfo>
+  domain: DomainNames
+  setDomain: (n: DomainNames) => void
+  domainReady: boolean
 }
 
 const REQS: { icon: SetupIconName; key: SetupKey }[] = [
@@ -74,8 +78,20 @@ export function SetupStart(props: {
                 summary: (i) => ts("edition.summary", { edition: i.edition, contour: i.contour, agent: i.pi ? "Pi" : "Cursor SDK" }),
               }} />
           </Box>
+          <Box tag="fieldset" class="bsw-edition" data-setup-domain>
+            <Text tag="legend" class="bsw-field-label">{ts("domain.title")}</Text>
+            <Text class="bsw-hint">{ts("domain.hint")}</Text>
+            <DomainFields value={f.domain} onChange={f.setDomain} disabled={props.busy} address={f.address}
+              fieldClass="bsw-field" labelClass="bsw-field-label" inputClass="bsw-input" hintClass="bsw-hint"
+              words={{
+                previewSuffix: ts("domain.previewSuffix"),
+                sitesTarget: ts("domain.sitesTarget"),
+                studioHost: ts("domain.studioHost"),
+                records: ts("domain.records"),
+              }} />
+          </Box>
           <Text class="bsw-hint">{ts("lockdownNote", { minutes: props.minutes })}</Text>
-          <Button class="bsw-btn bsw-btn-primary bsw-btn-lg" type="submit" disabled={props.busy || !f.address.trim() || !f.password || !f.editionReady}>
+          <Button class="bsw-btn bsw-btn-primary bsw-btn-lg" type="submit" disabled={props.busy || !f.address.trim() || !f.password || !f.editionReady || !f.domainReady}>
             <SetupIcon name="rocket" /> {props.busy ? ts("running") : props.retry ? ts("retry") : ts("start")}
           </Button>
         </Form>

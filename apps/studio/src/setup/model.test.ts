@@ -36,7 +36,7 @@ describe("setup view", () => {
 })
 
 describe("phases and substeps", () => {
-  test("the four phases hold the ten steps in order", () => {
+  test("the four phases hold the twelve steps in order", () => {
     expect(PHASES.flatMap((p) => p.steps)).toEqual([...DESKTOP_PROVISION_STEPS])
   })
   test("phase state", () => {

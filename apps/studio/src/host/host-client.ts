@@ -13,6 +13,8 @@ import {
   type DesktopServers,
   type DesktopProvision,
   type DesktopProvisionInput,
+  type DesktopDomainApply,
+  type DesktopDomainInput,
   type DesktopEditionApply,
   type DesktopEditionInfo,
   type DesktopEgressInput,
@@ -161,6 +163,10 @@ export class HttpHostClient {
   readonly desktopEdition = () => this.request<DesktopEditionApply>("/desktop/edition")
   readonly desktopEditionStart = (input: DesktopEditionInput) =>
     this.request<DesktopEditionApply>("/desktop/edition", { method: "POST", body: JSON.stringify(input) })
+  /** Domain and HTTPS (ADR 0028 in vibechat-desktop): put the owner's names on the saved server, and its progress. */
+  readonly desktopDomain = () => this.request<DesktopDomainApply>("/desktop/domain")
+  readonly desktopDomainStart = (input: DesktopDomainInput) =>
+    this.request<DesktopDomainApply>("/desktop/domain", { method: "POST", body: JSON.stringify(input) })
   /**
    * Egress allow (desktop app only, ADR 0026 in vibechat-desktop): whether the app can add hosts to the container's
    * egress allowlist on the host, and adding them (the app asks the OS to confirm first). 404 outside the app.

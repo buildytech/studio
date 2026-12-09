@@ -2,7 +2,10 @@ import { describe, expect, test } from "bun:test"
 import {
   HOST_MIN_CLIENT_PROTOCOL,
   HOST_PROTOCOL,
+  DESKTOP_DOMAIN_STEPS,
   DESKTOP_EDITION_STEPS,
+  DesktopDomainApplySchema,
+  DesktopDomainInputSchema,
   DESKTOP_PROVISION_STEPS,
   DesktopEditionApplySchema,
   DesktopEditionInfoSchema,
@@ -153,8 +156,8 @@ describe("desktop host seam (docs/adr/0002)", () => {
     expect(() => DesktopConnectInputSchema.parse({ address: "", user: "u" })).toThrow()
   })
 
-  test("setup wizard: eleven steps in order, progress and input parse", () => {
-    expect([...DESKTOP_PROVISION_STEPS]).toEqual(["connect", "preflight", "incus", "container", "server", "edition", "egress", "token", "tunnel", "verify", "lockdown"])
+  test("setup wizard: twelve steps in order, progress and input parse", () => {
+    expect([...DESKTOP_PROVISION_STEPS]).toEqual(["connect", "preflight", "incus", "container", "server", "edition", "egress", "token", "tunnel", "verify", "lockdown", "domain"])
     const p = DesktopProvisionSchema.parse({
       state: "failed",
       steps: DESKTOP_PROVISION_STEPS.map((id, i) => ({ id, state: i < 2 ? "done" : i === 2 ? "failed" : "pending" })),
@@ -165,7 +168,7 @@ describe("desktop host seam (docs/adr/0002)", () => {
       now: 1_700_000_065_000,
       log: [{ at: 1_700_000_000_000, text: "remote: setup of 203.0.113.5 started" }],
     })
-    expect(p.steps).toHaveLength(11)
+    expect(p.steps).toHaveLength(12)
     expect(() => DesktopProvisionSchema.parse({ ...p, now: undefined })).toThrow()
     expect(() => DesktopProvisionSchema.parse({ ...p, log: Array.from({ length: 201 }, () => ({ at: 1, text: "x" })) })).toThrow()
     expect(() => DesktopProvisionSchema.parse({ ...p, steps: [{ id: "reboot", state: "done" }] })).toThrow()
@@ -189,6 +192,20 @@ describe("desktop host seam (docs/adr/0002)", () => {
     expect(ed.steps).toHaveLength(4)
     expect(DesktopEditionInfoSchema.parse({ edition: "e", profile: "private-server", contour: "ru", pi: true, keyNames: ["VIBECHAT_GIGACHAT_AUTH_KEY"] }).pi).toBe(true)
     expect(() => DesktopEditionInputSchema.parse({ edition: "" })).toThrow()
+    // Domain and HTTPS (ADR 0028): optional names in the setup, and its own run on a server set up before.
+    const withDomain = DesktopProvisionInputSchema.parse({ address: "203.0.113.5", password: "pw", domain: { previewSuffix: "preview.example.net", sitesTarget: "sites.example.net" } })
+    expect(withDomain.domain?.sitesTarget).toBe("sites.example.net")
+    expect([...DESKTOP_DOMAIN_STEPS]).toEqual(["connect", "domain", "verify"])
+    const dom = DesktopDomainApplySchema.parse({
+      state: "failed",
+      steps: DESKTOP_DOMAIN_STEPS.map((id) => ({ id, state: id === "domain" ? "failed" : "done", ...(id === "domain" ? { subs: [{ id: "dns", state: "failed" }] } : {}) })),
+      problem: { code: "dns", message: "DNS is not ready yet" },
+      records: ["sites.example.net A 203.0.113.5"],
+      now: 1,
+      log: [],
+    })
+    expect(dom.problem?.code).toBe("dns")
+    expect(() => DesktopDomainInputSchema.parse({ previewSuffix: "preview.example.net", sitesTarget: "" })).toThrow()
   })
 
   test("admin key and diagnostics (ADR 0006 in vibechat-desktop)", () => {

@@ -9,7 +9,7 @@ import { INCUS_STEPS, PHASES, clock, currentStep, doneCount, elapsed, phaseState
 import { SetupLog } from "./SetupLog"
 
 /**
- * The ten steps in four phases with their real states and times, the overall progress, the running step and the
+ * The twelve steps in four phases with their real states and times, the overall progress, the running step and the
  * live log. A failed run shows its problem above and a way back to the form.
  */
 export function SetupInstall(props: {

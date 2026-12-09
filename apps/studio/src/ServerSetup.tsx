@@ -10,6 +10,7 @@ import { SetupInstall } from "./setup/SetupInstall"
 import { SetupReady } from "./setup/SetupReady"
 import { SetupStart } from "./setup/SetupStart"
 import { editionReady, type EditionChoice } from "./edition/EditionPicker"
+import { domainInput, domainReady, emptyDomainNames, type DomainNames } from "./domain/DomainFields"
 import "./setup/setup.css"
 
 const POLL_MS = 1000
@@ -26,6 +27,7 @@ export default function ServerSetup(props: { onDone: () => void; onView?: (v: Se
   const [password, setPassword] = createSignal("")
   const [rootKey, setRootKey] = createSignal("")
   const [edition, setEdition] = createSignal<EditionChoice | null>(null)
+  const [domain, setDomain] = createSignal<DomainNames>(emptyDomainNames())
   const [prov, setProv] = createSignal<DesktopProvision | null>(null)
   const [fetchedAt, setFetchedAt] = createSignal(0)
   const [pageNow, setPageNow] = createSignal(Date.now())
@@ -66,6 +68,7 @@ export default function ServerSetup(props: { onDone: () => void; onView?: (v: Se
         password: password(),
         ...(rootKey().trim() ? { rootPublicKey: rootKey().trim() } : {}),
         ...(edition() ? { edition: edition()!.edition, keys: edition()!.keys } : {}),
+        ...(domainInput(domain()) ? { domain: domainInput(domain())! } : {}),
       })
       setPassword("")
       // The keys went to the app for this run; the page keeps the edition's name, not its keys.
@@ -113,7 +116,9 @@ export default function ServerSetup(props: { onDone: () => void; onView?: (v: Se
             get edition() { return edition() },
             get editionReady() { return editionReady(edition()) },
             parseEdition: (x: string) => host.desktopEditionParse(x),
-            setAddress, setPassword, setRootKey, setEdition,
+            get domain() { return domain() },
+            get domainReady() { return domainReady(domain()) },
+            setAddress, setPassword, setRootKey, setEdition, setDomain,
           }}
           busy={running()}
           retry={prov()?.state === "failed"}

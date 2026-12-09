@@ -566,6 +566,14 @@
     {
       "method": "POST",
       "path": "/desktop/edition"
+    },
+    {
+      "method": "GET",
+      "path": "/desktop/domain"
+    },
+    {
+      "method": "POST",
+      "path": "/desktop/domain"
     }
   ],
   "desktopConnection": [
@@ -596,7 +604,8 @@
     "password",
     "rootPublicKey",
     "edition",
-    "keys"
+    "keys",
+    "domain"
   ],
   "provisionSteps": [
     "connect",
@@ -609,7 +618,8 @@
     "token",
     "tunnel",
     "verify",
-    "lockdown"
+    "lockdown",
+    "domain"
   ],
   "provisionSubsteps": {
     "incus": [
@@ -623,6 +633,12 @@
       "profile",
       "launch-image",
       "wait-dns"
+    ],
+    "domain": [
+      "dns",
+      "caddy",
+      "firewall",
+      "server"
     ]
   },
   "desktopArchive": [
@@ -734,6 +750,28 @@
     "connect",
     "edition",
     "egress",
+    "verify"
+  ],
+  "desktopDomainApply": [
+    "state",
+    "steps",
+    "address",
+    "hostKeyFingerprint",
+    "problem",
+    "startedAt",
+    "now",
+    "log",
+    "domain",
+    "records"
+  ],
+  "desktopDomainInput": [
+    "previewSuffix",
+    "sitesTarget",
+    "studioHost"
+  ],
+  "domainSteps": [
+    "connect",
+    "domain",
     "verify"
   ],
   "piProvidersState": [

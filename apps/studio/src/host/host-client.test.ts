@@ -45,6 +45,8 @@ async function exercise(h: HostClient): Promise<void> {
   await h.desktopEditionParse("{}")
   await h.desktopEdition()
   await h.desktopEditionStart({ edition: "{}", keys: {} })
+  await h.desktopDomain()
+  await h.desktopDomainStart({ previewSuffix: "preview.example.net", sitesTarget: "sites.example.net" })
   await h.desktopEgress()
   await h.desktopEgressAllow({ hosts: ["gitverse.ru"], reason: "git:gitverse" })
   await h.desktopSaveArchive({ projectId: "p1" })

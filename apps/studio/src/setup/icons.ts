@@ -14,6 +14,7 @@ export const STEP_ICONS: Record<DesktopProvisionStepId, SetupIconName> = {
   tunnel: "cable",
   verify: "stethoscope",
   lockdown: "lock",
+  domain: "globe",
 }
 
 export const SUB_ICONS: Record<DesktopProvisionSubstepId, SetupIconName> = {
@@ -25,6 +26,10 @@ export const SUB_ICONS: Record<DesktopProvisionSubstepId, SetupIconName> = {
   profile: "sliders-horizontal",
   "launch-image": "container",
   "wait-dns": "globe",
+  dns: "globe",
+  caddy: "shield-check",
+  firewall: "shield",
+  server: "server",
 }
 
 export function stateIcon(state: DesktopProvisionStepState, idle: SetupIconName): SetupIconName {

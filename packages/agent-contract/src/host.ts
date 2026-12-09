@@ -705,6 +705,9 @@ export const HOST_DESKTOP_ROUTES: readonly HostSeamRoute[] = [
   { method: "POST", path: "/desktop/edition/parse" },
   { method: "GET", path: "/desktop/edition" },
   { method: "POST", path: "/desktop/edition" },
+  /** Domain and HTTPS (ADR 0028 in vibechat-desktop): put the owner's names on the saved server, and its progress. */
+  { method: "GET", path: "/desktop/domain" },
+  { method: "POST", path: "/desktop/domain" },
 ]
 
 /**
@@ -906,6 +909,7 @@ export const DESKTOP_PROVISION_STEPS = [
   "tunnel",
   "verify",
   "lockdown",
+  "domain",
 ] as const
 export const DesktopProvisionStepIdSchema = z.enum(DESKTOP_PROVISION_STEPS)
 export type DesktopProvisionStepId = z.infer<typeof DesktopProvisionStepIdSchema>
@@ -918,18 +922,21 @@ export type DesktopProvisionStepState = z.infer<typeof DesktopProvisionStepState
 export const DESKTOP_PROVISION_SUBSTEPS = {
   incus: ["apt-update", "install-packages", "admin-init"],
   container: ["storage-pool", "bridge", "profile", "launch-image", "wait-dns"],
+  domain: ["dns", "caddy", "firewall", "server"],
 } as const
 export const DesktopProvisionSubstepIdSchema = z.enum([
   ...DESKTOP_PROVISION_SUBSTEPS.incus,
   ...DESKTOP_PROVISION_SUBSTEPS.container,
+  ...DESKTOP_PROVISION_SUBSTEPS.domain,
 ])
 export type DesktopProvisionSubstepId = z.infer<typeof DesktopProvisionSubstepIdSchema>
 
 /** Unix milliseconds of the app's clock. */
 const MsSchema = z.number().int().nonnegative()
 
-/** Why a run stopped: `unsupported` is preflight's refusal (not Debian 13 amd64, too small); `not_confirmed` means the
- * SSH lockdown was not confirmed and the server allows password login again within `rollbackSeconds`. */
+/** Why a run stopped: `unsupported` is preflight's refusal (not Debian 13 amd64, too small) or the domain step's (80/443
+ * taken, Caddy with its own configuration); `not_confirmed` means the SSH lockdown was not confirmed and the server
+ * allows password login again within `rollbackSeconds`; `dns` means the owner's names do not point at the server yet. */
 export const DesktopProvisionProblemCodeSchema = z.enum([
   "unreachable",
   "auth",
@@ -939,6 +946,7 @@ export const DesktopProvisionProblemCodeSchema = z.enum([
   "not_confirmed",
   "bad_input",
   "busy",
+  "dns",
 ])
 export type DesktopProvisionProblemCode = z.infer<typeof DesktopProvisionProblemCodeSchema>
 
@@ -954,7 +962,7 @@ export const DesktopProvisionSchema = z.object({
       /** When the step started and ended (set once it ran). */
       startedAt: MsSchema.optional(),
       endedAt: MsSchema.optional(),
-      /** The substeps of incus and container (DESKTOP_PROVISION_SUBSTEPS), in order. */
+      /** The substeps of incus, container and domain (DESKTOP_PROVISION_SUBSTEPS), in order. */
       subs: z
         .array(
           z.object({
@@ -983,6 +991,19 @@ export const DesktopProvisionSchema = z.object({
 })
 export type DesktopProvision = z.infer<typeof DesktopProvisionSchema>
 
+/**
+ * `POST /desktop/domain` (ADR 0028 in vibechat-desktop): the owner's names. `previewSuffix`: previews open at
+ * `https://<project>.<previewSuffix>/` (DNS `*.<previewSuffix>` A to the server); `sitesTarget`: the name custom
+ * domains CNAME to (DNS A to the server); `studioHost` (optional): the Studio in a browser (browser sign-in with the
+ * host token). Then Project settings > Domain appears.
+ */
+export const DesktopDomainInputSchema = z.object({
+  previewSuffix: z.string().min(1).max(253),
+  sitesTarget: z.string().min(1).max(253),
+  studioHost: z.string().max(253).optional(),
+})
+export type DesktopDomainInput = z.infer<typeof DesktopDomainInputSchema>
+
 export const DesktopProvisionInputSchema = z.object({
   /** host or host:port of the VPS (SSH, default port 22). */
   address: z.string().min(1).max(255),
@@ -994,6 +1015,8 @@ export const DesktopProvisionInputSchema = z.object({
   edition: z.string().max(256 * 1024).optional(),
   /** The values of the edition's key names (`DesktopEditionInfo.keyNames`), for this run only (never stored by the app). */
   keys: z.record(z.string(), z.string().max(8192)).optional(),
+  /** Optional names for Domain and HTTPS (ADR 0028 in vibechat-desktop): the "domain" step puts them on the server. */
+  domain: DesktopDomainInputSchema.optional(),
 })
 export type DesktopProvisionInput = z.infer<typeof DesktopProvisionInputSchema>
 
@@ -1047,6 +1070,46 @@ export const DesktopEditionApplySchema = z.object({
   keysMissing: z.array(z.string()).optional(),
 })
 export type DesktopEditionApply = z.infer<typeof DesktopEditionApplySchema>
+
+/** The steps of Domain and HTTPS on a server set up before (root with the app's admin key). */
+export const DESKTOP_DOMAIN_STEPS = ["connect", "domain", "verify"] as const satisfies readonly DesktopProvisionStepId[]
+
+/**
+ * `GET /desktop/domain`: the progress of Domain and HTTPS (DESKTOP_DOMAIN_STEPS): the domain step checks the DNS
+ * records, installs Caddy on the host (on-demand TLS), opens 80 and 443, and sets the server's names (one restart);
+ * verify runs the doctor. `records` are the DNS records to add, `domain` the names of the current or last run.
+ */
+export const DesktopDomainApplySchema = z.object({
+  state: z.enum(["idle", "running", "done", "failed"]),
+  steps: z.array(
+    z.object({
+      id: DesktopProvisionStepIdSchema,
+      state: DesktopProvisionStepStateSchema,
+      detail: z.string().optional(),
+      startedAt: MsSchema.optional(),
+      endedAt: MsSchema.optional(),
+      subs: z
+        .array(
+          z.object({
+            id: DesktopProvisionSubstepIdSchema,
+            state: DesktopProvisionStepStateSchema,
+            startedAt: MsSchema.optional(),
+            endedAt: MsSchema.optional(),
+          }),
+        )
+        .optional(),
+    }),
+  ),
+  address: z.string().optional(),
+  hostKeyFingerprint: z.string().optional(),
+  problem: z.object({ code: DesktopProvisionProblemCodeSchema, message: z.string() }).optional(),
+  startedAt: MsSchema.optional(),
+  now: MsSchema,
+  log: z.array(z.object({ at: MsSchema, text: z.string() })).max(200),
+  domain: DesktopDomainInputSchema.optional(),
+  records: z.array(z.string()).optional(),
+})
+export type DesktopDomainApply = z.infer<typeof DesktopDomainApplySchema>
 
 /** Default SSH user of the tunnel (port forwarding only, no shell). */
 export const DESKTOP_TUNNEL_USER = "vibechat-tunnel" as const

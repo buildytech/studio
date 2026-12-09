@@ -8,7 +8,7 @@ import {
 
 /**
  * The setup wizard's screens (pure, tested in model.test.ts): which one shows for a progress answer, the four
- * phases of the ten steps, the substeps of Incus and the container, and the timers on the app's clock.
+ * phases of the twelve steps, the substeps of Incus and the container, and the timers on the app's clock.
  */
 export type SetupView = "start" | "install" | "incus" | "ready"
 export type Step = DesktopProvision["steps"][number]
@@ -18,7 +18,7 @@ export const PHASES = [
   { id: "connect", steps: ["connect", "preflight"] },
   { id: "isolate", steps: ["incus", "container"] },
   { id: "server", steps: ["server", "edition", "egress", "token"] },
-  { id: "secure", steps: ["tunnel", "verify", "lockdown"] },
+  { id: "secure", steps: ["tunnel", "verify", "lockdown", "domain"] },
 ] as const satisfies readonly { id: string; steps: readonly DesktopProvisionStepId[] }[]
 export type PhaseId = (typeof PHASES)[number]["id"]
 
@@ -35,6 +35,10 @@ export const SUB_COMMANDS: Record<DesktopProvisionSubstepId, string> = {
   profile: "incus profile set vibechat",
   "launch-image": "incus launch images:debian/13",
   "wait-dns": "getent hosts deb.debian.org",
+  dns: "getent ahostsv4 <names>",
+  caddy: "apt-get install caddy; caddy validate",
+  firewall: "nft -f /etc/vibechat/host-firewall.nft",
+  server: "systemctl restart vibechat-server",
 }
 
 export const finished = (s: DesktopProvisionStepState): boolean => s === "done" || s === "skipped"
