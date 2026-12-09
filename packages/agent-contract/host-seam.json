@@ -522,6 +522,18 @@
     {
       "method": "PUT",
       "path": "/desktop/servers/mode"
+    },
+    {
+      "method": "POST",
+      "path": "/desktop/edition/parse"
+    },
+    {
+      "method": "GET",
+      "path": "/desktop/edition"
+    },
+    {
+      "method": "POST",
+      "path": "/desktop/edition"
     }
   ],
   "desktopConnection": [
@@ -550,7 +562,9 @@
   "desktopProvisionInput": [
     "address",
     "password",
-    "rootPublicKey"
+    "rootPublicKey",
+    "edition",
+    "keys"
   ],
   "provisionSteps": [
     "connect",
@@ -558,6 +572,7 @@
     "incus",
     "container",
     "server",
+    "edition",
     "egress",
     "token",
     "tunnel",
@@ -659,5 +674,34 @@
   ],
   "desktopServerModeInput": [
     "multiServer"
+  ],
+  "desktopEditionApply": [
+    "state",
+    "steps",
+    "address",
+    "hostKeyFingerprint",
+    "problem",
+    "startedAt",
+    "now",
+    "log",
+    "edition",
+    "keysMissing"
+  ],
+  "desktopEditionInfo": [
+    "edition",
+    "profile",
+    "contour",
+    "pi",
+    "keyNames"
+  ],
+  "desktopEditionInput": [
+    "edition",
+    "keys"
+  ],
+  "editionSteps": [
+    "connect",
+    "edition",
+    "egress",
+    "verify"
   ]
 }

@@ -69,6 +69,27 @@
     "updateNow.commandHint": "The same command works anytime:",
     "updateNow.browser": "To update now, run this as root on the server:",
     "updateNow.working": "Updating…",
-    "title": "Server help"
+    "title": "Server help",
+    "edition.title": "Edition",
+    "edition.lead": "Apply an edition.json of the configurator to this server: the agent (Pi, Cursor SDK or both), the model providers and their keys. Root signs in with the admin key; projects, sites and data stay as they are; the server restarts once.",
+    "edition.file": "edition.json",
+    "edition.hint": "Made at buildytech.github.io/configurator. Apply it again with new keys at any time.",
+    "edition.keys": "Keys of this edition",
+    "edition.keyHint": "Each key goes to the server's secret storage (0600) and is never shown again.",
+    "edition.summary": "Edition {edition}, contour {contour}, agent {agent}.",
+    "edition.apply": "Apply edition",
+    "edition.cancel": "Cancel",
+    "edition.confirm": "Apply this edition now? The server restarts once; a chat that is running stops.",
+    "edition.running": "Applying…",
+    "edition.done": "Edition {edition} is applied. Settings, Agents shows the agent and its models.",
+    "edition.step.connect": "Root with the admin key",
+    "edition.step.edition": "Contour, keys and Pi",
+    "edition.step.egress": "Provider hosts in the egress allowlist",
+    "edition.step.verify": "Doctor and the app's login",
+    "edition.state.pending": "waiting",
+    "edition.state.running": "in progress",
+    "edition.state.done": "done",
+    "edition.state.skipped": "done",
+    "edition.state.failed": "failed"
   }
 }

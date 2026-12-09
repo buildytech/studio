@@ -1,9 +1,11 @@
 import { For, type JSX } from "solid-js"
+import type { DesktopEditionInfo } from "@buildy/agent-contract"
 import { SetupIcon, type SetupIconName } from "../app-icons/setup-icons"
 import { Block, Title } from "../compose"
 import { ts, type SetupKey } from "../i18n/setup"
 import { Box, Button, Form, Input, Label, Text, Textarea } from "../primitives"
 import { PHASES } from "./model"
+import { EditionPicker, type EditionChoice } from "../edition/EditionPicker"
 
 export type StartForm = {
   address: string
@@ -12,6 +14,10 @@ export type StartForm = {
   setAddress: (v: string) => void
   setPassword: (v: string) => void
   setRootKey: (v: string) => void
+  edition: EditionChoice | null
+  setEdition: (c: EditionChoice | null) => void
+  editionReady: boolean
+  parseEdition: (edition: string) => Promise<DesktopEditionInfo>
 }
 
 const REQS: { icon: SetupIconName; key: SetupKey }[] = [
@@ -57,8 +63,19 @@ export function SetupStart(props: {
             <Textarea class="bsw-input bsw-textarea" rows={2} spellcheck={false} disabled={props.busy}
               value={f.rootKey} onInput={(e) => f.setRootKey(e.currentTarget.value)} />
           </Label>
+          <Box tag="fieldset" class="bsw-edition" data-setup-edition>
+            <Text tag="legend" class="bsw-field-label">{ts("edition.title")}</Text>
+            <EditionPicker disabled={props.busy} value={f.edition} onChange={f.setEdition} parse={f.parseEdition}
+              words={{
+                file: ts("edition.file"),
+                hint: ts("edition.hint"),
+                keysTitle: ts("edition.keys"),
+                keyHint: ts("edition.keyHint"),
+                summary: (i) => ts("edition.summary", { edition: i.edition, contour: i.contour, agent: i.pi ? "Pi" : "Cursor SDK" }),
+              }} />
+          </Box>
           <Text class="bsw-hint">{ts("lockdownNote", { minutes: props.minutes })}</Text>
-          <Button class="bsw-btn bsw-btn-primary bsw-btn-lg" type="submit" disabled={props.busy || !f.address.trim() || !f.password}>
+          <Button class="bsw-btn bsw-btn-primary bsw-btn-lg" type="submit" disabled={props.busy || !f.address.trim() || !f.password || !f.editionReady}>
             <SetupIcon name="rocket" /> {props.busy ? ts("running") : props.retry ? ts("retry") : ts("start")}
           </Button>
         </Form>

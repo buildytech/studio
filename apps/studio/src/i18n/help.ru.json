@@ -69,6 +69,27 @@
     "updateNow.commandHint": "Та же команда работает в любой момент:",
     "updateNow.browser": "Чтобы обновить сейчас, выполните это от root на сервере:",
     "updateNow.working": "Обновление…",
-    "title": "Справка по серверу"
+    "title": "Справка по серверу",
+    "edition.title": "Редакция",
+    "edition.lead": "Применить edition.json из конфигуратора к этому серверу: агент (Pi, Cursor SDK или оба), провайдеры моделей и их ключи. Root входит по ключу администратора; проекты, сайты и данные остаются как есть; сервер перезапустится один раз.",
+    "edition.file": "edition.json",
+    "edition.hint": "Создаётся на buildytech.github.io/configurator. Применить снова с новыми ключами можно в любой момент.",
+    "edition.keys": "Ключи этой редакции",
+    "edition.keyHint": "Каждый ключ уходит в хранилище секретов сервера (0600) и больше не показывается.",
+    "edition.summary": "Редакция {edition}, контур {contour}, агент {agent}.",
+    "edition.apply": "Применить редакцию",
+    "edition.cancel": "Отмена",
+    "edition.confirm": "Применить эту редакцию сейчас? Сервер перезапустится один раз; идущий чат остановится.",
+    "edition.running": "Применяется…",
+    "edition.done": "Редакция {edition} применена. Настройки, Агенты показывают агента и его модели.",
+    "edition.step.connect": "Root по ключу администратора",
+    "edition.step.edition": "Контур, ключи и Pi",
+    "edition.step.egress": "Хосты провайдеров в списке разрешённого трафика",
+    "edition.step.verify": "Doctor и вход приложения",
+    "edition.state.pending": "ожидает",
+    "edition.state.running": "выполняется",
+    "edition.state.done": "готово",
+    "edition.state.skipped": "готово",
+    "edition.state.failed": "ошибка"
   }
 }

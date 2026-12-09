@@ -8,6 +8,7 @@ export const STEP_ICONS: Record<DesktopProvisionStepId, SetupIconName> = {
   incus: "package",
   container: "box",
   server: "rocket",
+  edition: "sliders-horizontal",
   egress: "shield",
   token: "key-round",
   tunnel: "cable",

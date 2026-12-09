@@ -2,7 +2,11 @@ import { describe, expect, test } from "bun:test"
 import {
   HOST_MIN_CLIENT_PROTOCOL,
   HOST_PROTOCOL,
+  DESKTOP_EDITION_STEPS,
   DESKTOP_PROVISION_STEPS,
+  DesktopEditionApplySchema,
+  DesktopEditionInfoSchema,
+  DesktopEditionInputSchema,
   DESKTOP_PROVISION_SUBSTEPS,
   DesktopProvisionInputSchema,
   DesktopProvisionSchema,
@@ -149,8 +153,8 @@ describe("desktop host seam (docs/adr/0002)", () => {
     expect(() => DesktopConnectInputSchema.parse({ address: "", user: "u" })).toThrow()
   })
 
-  test("setup wizard: ten steps in order, progress and input parse", () => {
-    expect([...DESKTOP_PROVISION_STEPS]).toEqual(["connect", "preflight", "incus", "container", "server", "egress", "token", "tunnel", "verify", "lockdown"])
+  test("setup wizard: eleven steps in order, progress and input parse", () => {
+    expect([...DESKTOP_PROVISION_STEPS]).toEqual(["connect", "preflight", "incus", "container", "server", "edition", "egress", "token", "tunnel", "verify", "lockdown"])
     const p = DesktopProvisionSchema.parse({
       state: "failed",
       steps: DESKTOP_PROVISION_STEPS.map((id, i) => ({ id, state: i < 2 ? "done" : i === 2 ? "failed" : "pending" })),
@@ -161,7 +165,7 @@ describe("desktop host seam (docs/adr/0002)", () => {
       now: 1_700_000_065_000,
       log: [{ at: 1_700_000_000_000, text: "remote: setup of 203.0.113.5 started" }],
     })
-    expect(p.steps).toHaveLength(10)
+    expect(p.steps).toHaveLength(11)
     expect(() => DesktopProvisionSchema.parse({ ...p, now: undefined })).toThrow()
     expect(() => DesktopProvisionSchema.parse({ ...p, log: Array.from({ length: 201 }, () => ({ at: 1, text: "x" })) })).toThrow()
     expect(() => DesktopProvisionSchema.parse({ ...p, steps: [{ id: "reboot", state: "done" }] })).toThrow()
@@ -177,6 +181,14 @@ describe("desktop host seam (docs/adr/0002)", () => {
     expect(() => DesktopProvisionSchema.parse({ ...p, steps: [{ id: "incus", state: "running", subs: [{ id: "reboot", state: "done" }] }] })).toThrow()
     expect(DesktopProvisionInputSchema.parse({ address: "203.0.113.5", password: "pw" }).rootPublicKey).toBeUndefined()
     expect(() => DesktopProvisionInputSchema.parse({ address: "203.0.113.5", password: "" })).toThrow()
+    // The optional edition (BUI-59): its JSON and the keys of its names.
+    const withEdition = DesktopProvisionInputSchema.parse({ address: "203.0.113.5", password: "pw", edition: "{}", keys: { VIBECHAT_CLOUDRU_KEY: "k" } })
+    expect(withEdition.keys?.VIBECHAT_CLOUDRU_KEY).toBe("k")
+    expect([...DESKTOP_EDITION_STEPS]).toEqual(["connect", "edition", "egress", "verify"])
+    const ed = DesktopEditionApplySchema.parse({ state: "running", steps: DESKTOP_EDITION_STEPS.map((id) => ({ id, state: "pending" })), now: 1, log: [] })
+    expect(ed.steps).toHaveLength(4)
+    expect(DesktopEditionInfoSchema.parse({ edition: "e", profile: "private-server", contour: "ru", pi: true, keyNames: ["VIBECHAT_GIGACHAT_AUTH_KEY"] }).pi).toBe(true)
+    expect(() => DesktopEditionInputSchema.parse({ edition: "" })).toThrow()
   })
 
   test("admin key and diagnostics (ADR 0006 in vibechat-desktop)", () => {

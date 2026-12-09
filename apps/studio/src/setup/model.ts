@@ -17,7 +17,7 @@ export type Sub = NonNullable<Step["subs"]>[number]
 export const PHASES = [
   { id: "connect", steps: ["connect", "preflight"] },
   { id: "isolate", steps: ["incus", "container"] },
-  { id: "server", steps: ["server", "egress", "token"] },
+  { id: "server", steps: ["server", "edition", "egress", "token"] },
   { id: "secure", steps: ["tunnel", "verify", "lockdown"] },
 ] as const satisfies readonly { id: string; steps: readonly DesktopProvisionStepId[] }[]
 export type PhaseId = (typeof PHASES)[number]["id"]

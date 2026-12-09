@@ -5,6 +5,7 @@ import { useHost } from "./host/context"
 import { t } from "./i18n"
 import { th } from "./i18n/help"
 import { Box, Button, Text } from "./primitives"
+import { EditionCard } from "./edition/EditionCard"
 import { adminKeyActions, diagnosticsShown, saveReport, updateCanRun, updateCommand, updateShown } from "./server-tools"
 
 const errText = (e: unknown) => (e instanceof Error ? e.message : String(e))
@@ -22,6 +23,7 @@ export default function ServerTools(props: { conn: DesktopConnection | null }): 
       </Show>
       <Show when={props.conn?.target}>
         <AdminKeyCard conn={props.conn!} />
+        <EditionCard />
       </Show>
       <Show when={diagnosticsShown(props.conn)}>
         <DiagnosticsCard />

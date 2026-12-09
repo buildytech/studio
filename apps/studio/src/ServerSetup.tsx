@@ -9,6 +9,7 @@ import { SetupIncus } from "./setup/SetupIncus"
 import { SetupInstall } from "./setup/SetupInstall"
 import { SetupReady } from "./setup/SetupReady"
 import { SetupStart } from "./setup/SetupStart"
+import { editionReady, type EditionChoice } from "./edition/EditionPicker"
 import "./setup/setup.css"
 
 const POLL_MS = 1000
@@ -24,6 +25,7 @@ export default function ServerSetup(props: { onDone: () => void; onView?: (v: Se
   const [address, setAddress] = createSignal("")
   const [password, setPassword] = createSignal("")
   const [rootKey, setRootKey] = createSignal("")
+  const [edition, setEdition] = createSignal<EditionChoice | null>(null)
   const [prov, setProv] = createSignal<DesktopProvision | null>(null)
   const [fetchedAt, setFetchedAt] = createSignal(0)
   const [pageNow, setPageNow] = createSignal(Date.now())
@@ -63,8 +65,12 @@ export default function ServerSetup(props: { onDone: () => void; onView?: (v: Se
         address: address().trim(),
         password: password(),
         ...(rootKey().trim() ? { rootPublicKey: rootKey().trim() } : {}),
+        ...(edition() ? { edition: edition()!.edition, keys: edition()!.keys } : {}),
       })
       setPassword("")
+      // The keys went to the app for this run; the page keeps the edition's name, not its keys.
+      const e = edition()
+      if (e) setEdition({ ...e, keys: {} })
       setEditing(false)
       setShowAll(false)
       take(p)
@@ -104,7 +110,10 @@ export default function ServerSetup(props: { onDone: () => void; onView?: (v: Se
             get address() { return address() },
             get password() { return password() },
             get rootKey() { return rootKey() },
-            setAddress, setPassword, setRootKey,
+            get edition() { return edition() },
+            get editionReady() { return editionReady(edition()) },
+            parseEdition: (x: string) => host.desktopEditionParse(x),
+            setAddress, setPassword, setRootKey, setEdition,
           }}
           busy={running()}
           retry={prov()?.state === "failed"}

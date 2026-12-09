@@ -588,6 +588,10 @@ export const HOST_DESKTOP_ROUTES: readonly HostSeamRoute[] = [
   { method: "GET", path: "/desktop/capabilities" },
   { method: "GET", path: "/desktop/servers" },
   { method: "PUT", path: "/desktop/servers/mode" },
+  /** Apply edition (BUI-59 in vibechat-desktop): read an edition.json's key names, apply it, and its progress. */
+  { method: "POST", path: "/desktop/edition/parse" },
+  { method: "GET", path: "/desktop/edition" },
+  { method: "POST", path: "/desktop/edition" },
 ]
 
 /**
@@ -783,6 +787,7 @@ export const DESKTOP_PROVISION_STEPS = [
   "incus",
   "container",
   "server",
+  "edition",
   "egress",
   "token",
   "tunnel",
@@ -872,8 +877,63 @@ export const DesktopProvisionInputSchema = z.object({
   password: z.string().min(1).max(1024),
   /** An optional public key line of the user's own for root, installed before password login is turned off. */
   rootPublicKey: z.string().max(8192).optional(),
+  /** Optional edition.json of the configurator (BUI-59 in vibechat-desktop): the "edition" step applies it. */
+  edition: z.string().max(256 * 1024).optional(),
+  /** The values of the edition's key names (`DesktopEditionInfo.keyNames`), for this run only (never stored by the app). */
+  keys: z.record(z.string(), z.string().max(8192)).optional(),
 })
 export type DesktopProvisionInput = z.infer<typeof DesktopProvisionInputSchema>
+
+/** The steps of Apply edition on a server set up before (root with the app's admin key). */
+export const DESKTOP_EDITION_STEPS = ["connect", "edition", "egress", "verify"] as const satisfies readonly DesktopProvisionStepId[]
+
+/**
+ * `POST /desktop/edition/parse`: what an edition.json asks for before it is applied: the key names (one per Pi
+ * provider, `CURSOR_API_KEY` with the Cursor SDK) the app shows as masked fields.
+ */
+export const DesktopEditionInfoSchema = z.object({
+  edition: z.string(),
+  profile: z.string(),
+  contour: z.string(),
+  pi: z.boolean(),
+  keyNames: z.array(z.string()),
+})
+export type DesktopEditionInfo = z.infer<typeof DesktopEditionInfoSchema>
+
+/** `POST /desktop/edition`: apply an edition to the saved server; every key name of the edition needs a value. */
+export const DesktopEditionInputSchema = z.object({
+  edition: z.string().min(1).max(256 * 1024),
+  keys: z.record(z.string(), z.string().max(8192)).optional(),
+})
+export type DesktopEditionInput = z.infer<typeof DesktopEditionInputSchema>
+
+/**
+ * `GET /desktop/edition`: the progress of Apply edition (DESKTOP_EDITION_STEPS): the edition step writes contour.json,
+ * stores the keys on the server (never shown again) and installs Pi; egress adds the provider hosts; verify runs the
+ * doctor. Projects, sites and data stay as they are; the server restarts once.
+ */
+export const DesktopEditionApplySchema = z.object({
+  state: z.enum(["idle", "running", "done", "failed"]),
+  steps: z.array(
+    z.object({
+      id: DesktopProvisionStepIdSchema,
+      state: DesktopProvisionStepStateSchema,
+      detail: z.string().optional(),
+      startedAt: MsSchema.optional(),
+      endedAt: MsSchema.optional(),
+      subs: z.array(z.object({ id: DesktopProvisionSubstepIdSchema, state: DesktopProvisionStepStateSchema })).optional(),
+    }),
+  ),
+  address: z.string().optional(),
+  hostKeyFingerprint: z.string().optional(),
+  problem: z.object({ code: DesktopProvisionProblemCodeSchema, message: z.string() }).optional(),
+  startedAt: MsSchema.optional(),
+  now: MsSchema,
+  log: z.array(z.object({ at: MsSchema, text: z.string() })).max(200),
+  edition: z.string().optional(),
+  keysMissing: z.array(z.string()).optional(),
+})
+export type DesktopEditionApply = z.infer<typeof DesktopEditionApplySchema>
 
 /** Default SSH user of the tunnel (port forwarding only, no shell). */
 export const DESKTOP_TUNNEL_USER = "vibechat-tunnel" as const

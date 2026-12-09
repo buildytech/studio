@@ -13,6 +13,9 @@ import {
   type DesktopServers,
   type DesktopProvision,
   type DesktopProvisionInput,
+  type DesktopEditionApply,
+  type DesktopEditionInfo,
+  type DesktopEditionInput,
   type HostCapabilities,
   type HostDiagnostics,
   type QueuedFollowUp,
@@ -146,6 +149,12 @@ export class HttpHostClient {
   readonly desktopProvision = () => this.request<DesktopProvision>("/desktop/provision")
   readonly desktopProvisionStart = (input: DesktopProvisionInput) =>
     this.request<DesktopProvision>("/desktop/provision", { method: "POST", body: JSON.stringify(input) })
+  /** Apply edition (BUI-59 in vibechat-desktop): an edition.json's key names, Apply on the saved server, its progress. */
+  readonly desktopEditionParse = (edition: string) =>
+    this.request<DesktopEditionInfo>("/desktop/edition/parse", { method: "POST", body: JSON.stringify({ edition }) })
+  readonly desktopEdition = () => this.request<DesktopEditionApply>("/desktop/edition")
+  readonly desktopEditionStart = (input: DesktopEditionInput) =>
+    this.request<DesktopEditionApply>("/desktop/edition", { method: "POST", body: JSON.stringify(input) })
   /** The server's Studio in the desktop app: the app's Save dialog, then the project's ZIP written there (404 elsewhere). */
   readonly desktopSaveArchive = (input: DesktopArchiveInput) =>
     this.request<DesktopArchive>("/desktop/archive", { method: "POST", body: JSON.stringify(input) })

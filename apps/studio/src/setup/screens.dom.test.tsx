@@ -40,27 +40,29 @@ describe("setup screens", () => {
     let started = 0
     const host = mount(() => (
       <SetupStart
-        form={{ address: "203.0.113.7", password: "x", rootKey: "", setAddress: () => {}, setPassword: () => {}, setRootKey: () => {} }}
+        form={{ address: "203.0.113.7", password: "x", rootKey: "", setAddress: () => {}, setPassword: () => {}, setRootKey: () => {},
+          edition: null, setEdition: () => {}, editionReady: true, parseEdition: async () => ({ edition: "e", profile: "private-server", contour: "ru", pi: true, keyNames: [] }) }}
         busy={false} retry={false} minutes={5} onStart={() => started++}
       />
     ))
     common(host)
     expect(host.querySelector("section h1")?.id).toBe("bsw-start-title")
-    expect(host.querySelectorAll("input").length).toBe(2)
+    expect(host.querySelectorAll("input").length).toBe(3)
+    expect(host.querySelector("input[data-edition-file]")).not.toBeNull()
     expect(host.querySelector('input[type="password"]')).not.toBeNull()
     expect(host.querySelector(".bsw-scene")?.getAttribute("aria-hidden")).toBe("true")
     ;(host.querySelector("form") as HTMLFormElement).dispatchEvent(new Event("submit", { cancelable: true }))
     expect(started).toBe(1)
   })
 
-  test("install: ten steps in four phases, a native progress, the log", () => {
+  test("install: eleven steps in four phases, a native progress, the log", () => {
     const host = mount(() => <SetupInstall p={prov({ connect: "done", preflight: "done", incus: "done", container: "done", server: "running" })} now={61_000} onIncus={() => {}} onEdit={() => {}} />)
     common(host)
-    expect(host.querySelectorAll(".bsw-step").length).toBe(10)
+    expect(host.querySelectorAll(".bsw-step").length).toBe(11)
     expect(host.querySelectorAll(".bsw-phase").length).toBe(4)
     const progress = host.querySelector("progress")!
     expect(progress.getAttribute("value")).toBe("4")
-    expect(progress.getAttribute("max")).toBe("10")
+    expect(progress.getAttribute("max")).toBe("11")
     expect(progress.getAttribute("aria-label")).toBeTruthy()
     expect(host.querySelector(".bsw-step-running .bsw-step-time")?.textContent).toBe("1:00")
     expect(host.querySelector('[role="log"]')?.textContent).toContain("apt-update: done")
