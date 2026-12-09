@@ -16,6 +16,10 @@ import {
   type DesktopEditionApply,
   type DesktopEditionInfo,
   type DesktopEgressInput,
+  type PiProviderSave,
+  type PiProvidersState,
+  type PiProviderTestInput,
+  type PiProviderTestResult,
   type DesktopEgressResult,
   type DesktopEditionInput,
   type HostCapabilities,
@@ -238,6 +242,20 @@ export class HttpHostClient {
   readonly agentSettings = () => this.request<AgentSettings>("/me/agents")
   readonly putAgentSettings = (patch: AgentSettingsPatch) =>
     this.request<AgentSettings>("/me/agents", { method: "PUT", body: JSON.stringify(patch) })
+  /** Settings > Agents > Pi > Providers (vibechat-desktop ADR 0027). A key is sent once and never answered. */
+  readonly piProviders = () => this.request<PiProvidersState>("/me/agents/pi/providers")
+  readonly testPiProvider = (input: PiProviderTestInput) =>
+    this.request<PiProviderTestResult>("/me/agents/pi/providers/test", { method: "POST", body: JSON.stringify(input) })
+  readonly savePiProvider = (id: string, input: PiProviderSave) =>
+    this.request<PiProvidersState>(`/me/agents/pi/providers/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify(input),
+    })
+  readonly removePiProvider = (id: string) =>
+    this.request<PiProvidersState>(`/me/agents/pi/providers/${encodeURIComponent(id)}`, { method: "DELETE" })
+  readonly setPiDefault = (provider: string, model: string) =>
+    this.request<PiProvidersState>("/me/agents/pi/default", { method: "PUT", body: JSON.stringify({ provider, model }) })
+  readonly applyPiProviders = () => this.request<{ restarting: boolean }>("/me/agents/pi/apply", { method: "POST" })
   readonly listTemplates = () => this.request<{ templates: Template[] }>("/templates")
   readonly listProjects = () => this.request<{ projects: Project[] }>("/projects")
   readonly createProject = (

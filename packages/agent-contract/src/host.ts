@@ -96,6 +96,106 @@ export const AgentSettingsPatchSchema = z.object({
 })
 export type AgentSettingsPatch = z.infer<typeof AgentSettingsPatchSchema>
 
+/**
+ * Settings > Agents > Pi > Providers (vibechat-desktop ADR 0027): the Pi contour's providers after install.
+ * `GET /me/agents/pi/providers` answers the providers (a key is `keySet` only, never the key), the default, the presets
+ * and the contour's policy: a preset whose zone the contour does not take has `allowed: false` and a `reason`.
+ * `PUT /me/agents/pi/providers/:pid` saves one (the key, when sent, goes straight to the server's secret storage),
+ * `DELETE` removes one, `PUT /me/agents/pi/default` sets the default provider and model. Changes are saved at once;
+ * `pending` says the running server still uses the previous set, and `POST /me/agents/pi/apply` restarts it (no
+ * reinstall). `POST /me/agents/pi/providers/test` calls the provider's `GET /models` with the key (GigaChat: OAuth
+ * first); `code: "egress_blocked"` with `egress` means the container's egress allowlist refused the hosts (ADR 0026).
+ */
+export const PiProviderPresetSchema = z.object({
+  id: z.string().min(1),
+  label: z.string(),
+  kind: z.string(),
+  baseUrl: z.string(),
+  jurisdiction: z.string(),
+  keyEnv: z.string(),
+  allowed: z.boolean(),
+  reason: z.string().optional(),
+})
+export type PiProviderPreset = z.infer<typeof PiProviderPresetSchema>
+
+export const PiProviderModelSchema = z.object({
+  id: z.string().min(1),
+  label: z.string(),
+  upstream: z.string(),
+  contextWindow: z.number().int().optional(),
+  maxTokens: z.number().int().optional(),
+})
+export type PiProviderModel = z.infer<typeof PiProviderModelSchema>
+
+export const PiProviderSchema = z.object({
+  id: z.string().min(1),
+  label: z.string(),
+  kind: z.string(),
+  baseUrl: z.string(),
+  jurisdiction: z.string().optional(),
+  scope: z.string().optional(),
+  keyEnv: z.string(),
+  keySet: z.boolean(),
+  default: z.boolean(),
+  models: z.array(PiProviderModelSchema),
+  hosts: z.array(z.string()),
+  blocked: z.string().optional(),
+})
+export type PiProvider = z.infer<typeof PiProviderSchema>
+
+export const PiProvidersStateSchema = z.object({
+  editable: z.boolean(),
+  reason: z.string().optional(),
+  policy: z.object({ contour: z.string(), allowed: z.array(z.string()).optional(), reason: z.string().optional() }),
+  pending: z.boolean(),
+  providers: z.array(PiProviderSchema),
+  default: z.object({ provider: z.string(), model: z.string() }),
+  presets: z.array(PiProviderPresetSchema),
+  scopes: z.array(z.string()),
+})
+export type PiProvidersState = z.infer<typeof PiProvidersStateSchema>
+
+export const PiProviderModelPickSchema = z.object({
+  upstream: z.string().min(1),
+  label: z.string().optional(),
+  contextWindow: z.number().int().optional(),
+  maxTokens: z.number().int().optional(),
+})
+export type PiProviderModelPick = z.infer<typeof PiProviderModelPickSchema>
+
+/** `PUT /me/agents/pi/providers/:pid` body; `key` omitted keeps the stored key. */
+export const PiProviderSaveSchema = z.object({
+  preset: z.string().min(1),
+  label: z.string().optional(),
+  baseUrl: z.string().optional(),
+  jurisdiction: z.string().optional(),
+  scope: z.string().optional(),
+  key: z.string().max(8192).optional(),
+  models: z.array(PiProviderModelPickSchema).min(1),
+  makeDefault: z.boolean().optional(),
+})
+export type PiProviderSave = z.infer<typeof PiProviderSaveSchema>
+
+/** `POST /me/agents/pi/providers/test` body; an empty key tests the stored key of `id`. */
+export const PiProviderTestInputSchema = z.object({
+  id: z.string().optional(),
+  preset: z.string().min(1),
+  baseUrl: z.string().optional(),
+  scope: z.string().optional(),
+  key: z.string().max(8192).optional(),
+})
+export type PiProviderTestInput = z.infer<typeof PiProviderTestInputSchema>
+
+export const PiProviderTestResultSchema = z.object({
+  ok: z.boolean(),
+  code: z.string().optional(),
+  error: z.string().optional(),
+  hosts: z.array(z.string()),
+  models: z.array(z.object({ id: z.string().min(1), contextWindow: z.number().int().optional() })),
+  egress: z.object({ hosts: z.array(z.string()), reason: z.string() }).optional(),
+})
+export type PiProviderTestResult = z.infer<typeof PiProviderTestResultSchema>
+
 export type HostSeamRoute = {
   method: "GET" | "POST" | "PUT" | "DELETE"
   /** Express-style path; `:id`/`:sid`/`:rid` are path params. */
@@ -119,6 +219,13 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
   /** Settings > Agents: which agents this edition allows, which are on, the default, and the hidden models (additive). */
   { method: "GET", path: "/me/agents" },
   { method: "PUT", path: "/me/agents" },
+  /** Settings > Agents > Pi > Providers (vibechat-desktop ADR 0027; additive: 404 on hosts without the editor). */
+  { method: "GET", path: "/me/agents/pi/providers" },
+  { method: "POST", path: "/me/agents/pi/providers/test" },
+  { method: "PUT", path: "/me/agents/pi/providers/:pid" },
+  { method: "DELETE", path: "/me/agents/pi/providers/:pid" },
+  { method: "PUT", path: "/me/agents/pi/default" },
+  { method: "POST", path: "/me/agents/pi/apply" },
   { method: "GET", path: "/templates" },
   { method: "GET", path: "/projects" },
   { method: "POST", path: "/projects" },

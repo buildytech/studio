@@ -40,6 +40,11 @@ import {
   HostDiagnosticsSchema,
   HostHelloSchema,
   HostUpdateStatusSchema,
+  PiProviderSaveSchema,
+  PiProviderSchema,
+  PiProvidersStateSchema,
+  PiProviderTestInputSchema,
+  PiProviderTestResultSchema,
 } from "../../packages/agent-contract/src/host"
 
 export const HOST_SEAM_JSON_PATH = "packages/agent-contract/host-seam.json"
@@ -85,6 +90,11 @@ export function hostSeamJson(): string {
     desktopEditionInfo: Object.keys(DesktopEditionInfoSchema.shape),
     desktopEditionInput: Object.keys(DesktopEditionInputSchema.shape),
     editionSteps: [...DESKTOP_EDITION_STEPS],
+    piProvidersState: Object.keys(PiProvidersStateSchema.shape),
+    piProvider: Object.keys(PiProviderSchema.shape),
+    piProviderSave: Object.keys(PiProviderSaveSchema.shape),
+    piProviderTestInput: Object.keys(PiProviderTestInputSchema.shape),
+    piProviderTestResult: Object.keys(PiProviderTestResultSchema.shape),
   }
   return `${JSON.stringify(doc, null, 2)}\n`
 }

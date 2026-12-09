@@ -43,6 +43,30 @@
     },
     {
       "method": "GET",
+      "path": "/me/agents/pi/providers"
+    },
+    {
+      "method": "POST",
+      "path": "/me/agents/pi/providers/test"
+    },
+    {
+      "method": "PUT",
+      "path": "/me/agents/pi/providers/:pid"
+    },
+    {
+      "method": "DELETE",
+      "path": "/me/agents/pi/providers/:pid"
+    },
+    {
+      "method": "PUT",
+      "path": "/me/agents/pi/default"
+    },
+    {
+      "method": "POST",
+      "path": "/me/agents/pi/apply"
+    },
+    {
+      "method": "GET",
       "path": "/templates"
     },
     {
@@ -711,5 +735,54 @@
     "edition",
     "egress",
     "verify"
+  ],
+  "piProvidersState": [
+    "editable",
+    "reason",
+    "policy",
+    "pending",
+    "providers",
+    "default",
+    "presets",
+    "scopes"
+  ],
+  "piProvider": [
+    "id",
+    "label",
+    "kind",
+    "baseUrl",
+    "jurisdiction",
+    "scope",
+    "keyEnv",
+    "keySet",
+    "default",
+    "models",
+    "hosts",
+    "blocked"
+  ],
+  "piProviderSave": [
+    "preset",
+    "label",
+    "baseUrl",
+    "jurisdiction",
+    "scope",
+    "key",
+    "models",
+    "makeDefault"
+  ],
+  "piProviderTestInput": [
+    "id",
+    "preset",
+    "baseUrl",
+    "scope",
+    "key"
+  ],
+  "piProviderTestResult": [
+    "ok",
+    "code",
+    "error",
+    "hosts",
+    "models",
+    "egress"
   ]
 }

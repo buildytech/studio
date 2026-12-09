@@ -5,6 +5,7 @@ import { api } from "../../api"
 import { t } from "../../i18n"
 import { tset } from "../../i18n/settings"
 import { Box, Button, Checkbox, Input, Label, Radio, Text } from "../../primitives"
+import { PiProviders } from "../PiProviders"
 import { AGENT_STATUS_HINT, AGENT_STATUS_LABEL, filterModels, nextEnabled, nextHidden, setAllHidden } from "../agent-status"
 
 /**
@@ -93,6 +94,9 @@ export default function Agents(): JSX.Element {
                     </Label>
                     <Show when={!a.enabled}>
                       <Text class="settings-card-sub">{tset("agents.defaultOff")}</Text>
+                    </Show>
+                    <Show when={a.runtime === "pi"}>
+                      <PiProviders />
                     </Show>
                     <Show when={a.enabled}>
                       <Box tag="fieldset" class="settings-fieldset">

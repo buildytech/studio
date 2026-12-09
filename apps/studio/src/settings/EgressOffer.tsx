@@ -68,7 +68,7 @@ export function EgressOffer(props: { need: EgressNeed; onAllowed?: () => void })
       </Show>
       <Show when={state() === "manual"}>
         <Text class="settings-card-sub">{tset("egress.manual")}</Text>
-        <pre class="mono" data-egress-manual>{manual()}</pre>
+        <Text tag="pre" class="mono" data-egress-manual>{manual()}</Text>
       </Show>
       <Show when={problem()}>
         <Text class="form-error" role="alert" data-egress-problem>{problem()}</Text>
