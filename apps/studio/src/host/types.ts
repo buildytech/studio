@@ -241,6 +241,21 @@ export type ManagedCheck = {
   message?: string
 }
 
+/** Site mode and admin panel of a project (the host's ADR 0024). */
+export type AdminPanelInfo = {
+  /** From `mode` in the template's buildy.template.json at import; a headless site ships without its `/admin`. */
+  mode: "full" | "headless"
+  /** The preset a headless site builds (corporate, blog or shop). */
+  preset?: string
+  /** The panel answers `/admin` (false for a headless site or a full one with the panel off). */
+  adminEnabled: boolean
+  /** A full build on a Laravel starter: the panel can be turned off and on at run time (no rebuild). */
+  canToggle: boolean
+  note?: string
+  /** After a change: which running processes restarted with the new setting. */
+  restarted?: { preview?: boolean; live?: boolean; previewError?: string; liveError?: string }
+}
+
 export type ManagedStatus = {
   /** false: this host has no PostgreSQL cluster (the desktop app): the feature is hidden. */
   available: boolean
@@ -264,6 +279,10 @@ export type ManagedStatus = {
   origin?: string
   apiPath: string
   cluster?: { version: string }
+  /** The site mode (ADR 0024 of the host): full or headless (no embedded /admin). */
+  mode?: "full" | "headless"
+  preset?: string
+  adminEnabled?: boolean
 }
 
 /** A DNS record the owner adds at their DNS provider for a custom domain (`name` is the full name). */

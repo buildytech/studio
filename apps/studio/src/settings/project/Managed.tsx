@@ -4,6 +4,7 @@ import { api } from "../../api"
 import { t } from "../../i18n"
 import { tset, type SettingsKey } from "../../i18n/settings"
 import { Box, Button, Checkbox, Input, Label, Link, Text } from "../../primitives"
+import AdminPanel from "./AdminPanel"
 import ConnectAgent from "./ConnectAgent"
 import ManagedData from "./ManagedData"
 
@@ -19,7 +20,7 @@ export function validLocale(v: string): boolean {
 }
 
 function checkKey(id: string): SettingsKey {
-  return (["cluster", "starter", "data", "idle"].includes(id) ? `managed.check.${id}` : "managed.check.other") as SettingsKey
+  return (["cluster", "starter", "mode", "data", "idle"].includes(id) ? `managed.check.${id}` : "managed.check.other") as SettingsKey
 }
 
 function stepKey(step: string): SettingsKey {
@@ -114,6 +115,8 @@ export default function Managed(props: { projectId: string }): JSX.Element {
             <Show when={!s().available}>
               <Text class="settings-card-sub" data-managed-unavailable>{tset("managed.unavailable")}</Text>
             </Show>
+
+            <AdminPanel projectId={props.projectId} />
 
             <Box tag="section" class="settings-card" aria-labelledby="managed-state-title" data-managed-state={s().state}>
               <Text tag="h2" id="managed-state-title" class="settings-card-title">{tset(`managed.state.${s().state}` as SettingsKey)}</Text>

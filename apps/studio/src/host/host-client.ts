@@ -45,6 +45,7 @@ import type {
   SiteVariableInput,
   SiteVariablesInfo,
   ManagedTokens,
+  AdminPanelInfo,
   NetworkPolicy,
   NetworkSettings,
   PreviewDataInfo,
@@ -308,6 +309,10 @@ export class HttpHostClient {
     this.request<SiteVariablesInfo>(`/projects/${encodeURIComponent(id)}/variables`, { method: "PUT", body: JSON.stringify({ values }) })
   readonly applySiteVariables = (id: string, names?: string[]) =>
     this.request<SiteVariablesInfo>(`/projects/${encodeURIComponent(id)}/variables/apply`, { method: "POST", body: JSON.stringify(names ? { names } : {}) })
+  /** Site mode and the admin panel switch of a full build (ADR 0024 of the host). */
+  readonly adminPanel = (id: string) => this.request<AdminPanelInfo>(`/projects/${encodeURIComponent(id)}/admin-panel`)
+  readonly setAdminPanel = (id: string, enabled: boolean) =>
+    this.request<AdminPanelInfo>(`/projects/${encodeURIComponent(id)}/admin-panel`, { method: "PUT", body: JSON.stringify({ enabled }) })
   /** Managed mode: the project's own PostgreSQL database and read-only contract API (server only, ADR 0017). */
   readonly managed = (id: string) => this.request<ManagedStatus>(`/projects/${encodeURIComponent(id)}/managed`)
   readonly switchManaged = (id: string, locale?: string) =>

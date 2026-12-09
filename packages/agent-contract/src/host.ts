@@ -326,6 +326,20 @@ export const HOST_SEAM_ROUTES: readonly HostSeamRoute[] = [
    * of a managed project is not running, 502 the site failed.
    * Production Publish refuses while any `[[NAME]]` remains (409, the names in the message); previews are unaffected.
    */
+  /**
+   * Site mode and admin panel (the host's ADR 0024). A Laravel starter's `buildy.template.json` says `"mode": "full"`
+   * or `"headless"` (missing: full); the host reads it at import and keeps it per project. A headless site ships
+   * without its embedded `/admin` (administration is a remote admin app over `/api/v1` with token scopes); the Studio
+   * editor works as before.
+   * - `GET /projects/:id/admin-panel` -> `{ mode: "full" | "headless", preset?, adminEnabled, canToggle, note? }`.
+   * - `PUT /projects/:id/admin-panel` `{ enabled }` -> the same plus `restarted: { preview?, live?, previewError?,
+   *   liveError? }`: a full build's panel on or off at run time (`ADMIN_ENABLED=false` for the preview and the
+   *   production site, applied by restarting the running ones; no rebuild).
+   * Errors: 400 no `enabled`, 404 no such project, 409 a headless site (no panel) / not a Laravel starter / a switch or
+   * publish is running.
+   */
+  { method: "GET", path: "/projects/:id/admin-panel" },
+  { method: "PUT", path: "/projects/:id/admin-panel" },
   { method: "GET", path: "/projects/:id/variables" },
   { method: "PUT", path: "/projects/:id/variables" },
   { method: "POST", path: "/projects/:id/variables/apply" },

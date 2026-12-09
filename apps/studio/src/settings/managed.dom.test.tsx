@@ -1,5 +1,5 @@
 import { describe, expect, mock, test } from "bun:test"
-import type { ManagedStatus, ManagedToken } from "../host/types"
+import type { AdminPanelInfo, ManagedStatus, ManagedToken } from "../host/types"
 
 let status: ManagedStatus = {
   available: true,
@@ -23,12 +23,20 @@ const created: { name: string; scopes: string[]; days: number }[] = []
 const revoked: string[] = []
 let backups: { id: string; reason: string; createdAt: string; bytes: number; rows: number; tables: number; media: number; migrations: number }[] = []
 const dataActions: string[] = []
+let panel: AdminPanelInfo = { mode: "full", adminEnabled: true, canToggle: true }
+const panelPuts: boolean[] = []
 const SECRET = "bty_bbbbbbbbbb_0123456789012345678901234567890123456789"
 
 // The section talks to the build's HostClient (src/api.ts): a fake with the three managed-mode routes.
 mock.module("../api", () => ({
   api: {
     managed: async () => structuredClone(status),
+    adminPanel: async () => structuredClone(panel),
+    setAdminPanel: async (_id: string, enabled: boolean) => {
+      panelPuts.push(enabled)
+      panel = { ...panel, adminEnabled: enabled }
+      return { ...structuredClone(panel), restarted: { preview: true } }
+    },
     switchManaged: async (_id: string, locale?: string) => {
       switches.push(locale)
       status = {
@@ -168,6 +176,32 @@ describe("Project settings > Managed mode", () => {
     const { visibleSections } = await import("./ProjectSettingsPage")
     expect(visibleSections(false).map((s) => s.id)).toEqual(["network", "variables"])
     expect(visibleSections(true).map((s) => s.id)).toEqual(["network", "managed", "variables"])
+  })
+
+  test("the admin panel switch of a full build; a headless site is read only", async () => {
+    const { render } = await import("solid-js/web")
+    const AdminPanel = (await import("./project/AdminPanel")).default
+    const host = document.createElement("div")
+    document.body.append(host)
+    render(() => <AdminPanel projectId="p1" />, host)
+    for (let i = 0; i < 8 && !host.querySelector("[data-admin-toggle]"); i++) await tick()
+    const toggle = host.querySelector<HTMLInputElement>("[data-admin-toggle]")!
+    expect(toggle.checked).toBe(true)
+    toggle.click()
+    await settle()
+    expect(panelPuts).toEqual([false])
+    expect(host.querySelector("[data-admin-notice]")!.textContent).toContain("404")
+    host.remove()
+
+    panel = { mode: "headless", preset: "blog", adminEnabled: false, canToggle: false }
+    const host2 = document.createElement("div")
+    document.body.append(host2)
+    render(() => <AdminPanel projectId="p1" />, host2)
+    for (let i = 0; i < 8 && !host2.querySelector("[data-admin-headless]"); i++) await tick()
+    expect(host2.querySelector("[data-admin-headless]")!.textContent).toContain("headless (remote admin)")
+    expect(host2.querySelector("[data-admin-toggle]")).toBeNull()
+    host2.remove()
+    panel = { mode: "full", adminEnabled: true, canToggle: true }
   })
 
   test("Connect agent issues a token once, lists and revokes tokens", async () => {

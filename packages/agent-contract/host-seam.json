@@ -275,6 +275,14 @@
     },
     {
       "method": "GET",
+      "path": "/projects/:id/admin-panel"
+    },
+    {
+      "method": "PUT",
+      "path": "/projects/:id/admin-panel"
+    },
+    {
+      "method": "GET",
       "path": "/projects/:id/variables"
     },
     {
