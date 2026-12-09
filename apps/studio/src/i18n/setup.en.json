@@ -113,6 +113,14 @@
     "sub.server": "Server names and restart",
     "sub.storage-pool": "Storage pool (btrfs, 18 GiB)",
     "sub.wait-dns": "Network inside the container",
-    "title": "Set up a new server"
+    "title": "Set up a new server",
+    "edition.choose": "Choose edition.json",
+    "edition.none": "No file chosen",
+    "edition.optional": "(optional)",
+    "edition.skipNote": "A key you leave empty is skipped: that provider stays without a key, and you can add it later in Settings, Agents, Pi, Providers.",
+    "edition.count": "{n} of {total} keys entered.",
+    "startNeeds.address": "Enter the server address to start.",
+    "startNeeds.password": "Enter the root password of the server to start.",
+    "startNeeds.domain": "Fix the domain names above to start."
   }
 }

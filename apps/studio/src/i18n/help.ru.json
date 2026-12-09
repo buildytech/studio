@@ -116,6 +116,15 @@
     "domain.state.running": "выполняется",
     "domain.state.done": "готово",
     "domain.state.skipped": "готово",
-    "domain.state.failed": "ошибка"
+    "domain.state.failed": "ошибка",
+    "edition.choose": "Выбрать edition.json",
+    "edition.none": "Файл не выбран",
+    "edition.optional": "(необязательно)",
+    "edition.skipNote": "Пустой ключ пропускается: провайдер останется без ключа, добавить его можно позже в Настройки, Агенты, Pi, Провайдеры.",
+    "edition.count": "Введено ключей: {n} из {total}.",
+    "edition.reason.noAdminKey": "«Применить» недоступно: у приложения нет ключа администратора для этого сервера. Откройте Настройки, Сервер, Ключ администратора.",
+    "edition.reason.noFile": "«Применить» недоступно: сначала выберите файл edition.json.",
+    "edition.reason.running": "Редакция применяется.",
+    "edition.reason.noKeys": "Ключи не введены: применятся контур и Pi, ключи провайдеров можно добавить позже."
   }
 }

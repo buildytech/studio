@@ -1,11 +1,11 @@
-import { For, type JSX } from "solid-js"
+import { For, Show, type JSX } from "solid-js"
 import type { DesktopEditionInfo } from "@buildy/agent-contract"
 import { SetupIcon, type SetupIconName } from "../app-icons/setup-icons"
 import { Block, Title } from "../compose"
 import { ts, type SetupKey } from "../i18n/setup"
 import { Box, Button, Form, Input, Label, Text, Textarea } from "../primitives"
 import { PHASES } from "./model"
-import { EditionPicker, type EditionChoice } from "../edition/EditionPicker"
+import { EditionPicker, WIZARD_EDITION_CLASSES, type EditionChoice } from "../edition/EditionPicker"
 import { DomainFields, type DomainNames } from "../domain/DomainFields"
 
 export type StartForm = {
@@ -44,6 +44,8 @@ export function SetupStart(props: {
   onStart: () => void
 }): JSX.Element {
   const f = props.form
+  const startNeed = (): SetupKey | undefined =>
+    !f.address.trim() ? "startNeeds.address" : !f.password ? "startNeeds.password" : !f.domainReady ? "startNeeds.domain" : undefined
   return (
     <Block tag="section" class="bsw-screen bsw-start" aria-labelledby="bsw-start-title">
       <Box class="bsw-start-copy">
@@ -75,8 +77,13 @@ export function SetupStart(props: {
                 hint: ts("edition.hint"),
                 keysTitle: ts("edition.keys"),
                 keyHint: ts("edition.keyHint"),
+                choose: ts("edition.choose"),
+                none: ts("edition.none"),
+                optional: ts("edition.optional"),
+                skipNote: ts("edition.skipNote"),
+                count: (n, total) => ts("edition.count", { n, total }),
                 summary: (i) => ts("edition.summary", { edition: i.edition, contour: i.contour, agent: i.pi ? "Pi" : "Cursor SDK" }),
-              }} />
+              }} classes={WIZARD_EDITION_CLASSES} />
           </Box>
           <Box tag="fieldset" class="bsw-edition" data-setup-domain>
             <Text tag="legend" class="bsw-field-label">{ts("domain.title")}</Text>
@@ -94,6 +101,9 @@ export function SetupStart(props: {
           <Button class="bsw-btn bsw-btn-primary bsw-btn-lg" type="submit" disabled={props.busy || !f.address.trim() || !f.password || !f.editionReady || !f.domainReady}>
             <SetupIcon name="rocket" /> {props.busy ? ts("running") : props.retry ? ts("retry") : ts("start")}
           </Button>
+          <Show when={!props.busy && startNeed()}>
+            {(k) => <Text class="bsw-hint" role="status" data-setup-start-needs>{ts(k())}</Text>}
+          </Show>
         </Form>
         <Box tag="ul" class="bsw-reqs">
           <For each={REQS}>

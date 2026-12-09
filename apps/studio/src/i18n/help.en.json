@@ -116,6 +116,15 @@
     "domain.state.running": "in progress",
     "domain.state.done": "done",
     "domain.state.skipped": "done",
-    "domain.state.failed": "failed"
+    "domain.state.failed": "failed",
+    "edition.choose": "Choose edition.json",
+    "edition.none": "No file chosen",
+    "edition.optional": "(optional)",
+    "edition.skipNote": "A key you leave empty is skipped: that provider stays without a key, and you can add it later in Settings, Agents, Pi, Providers.",
+    "edition.count": "{n} of {total} keys entered.",
+    "edition.reason.noAdminKey": "Apply is off: this app has no admin key for the server. Open Settings, Server, Admin key.",
+    "edition.reason.noFile": "Apply is off: choose an edition.json first.",
+    "edition.reason.running": "Applying the edition now.",
+    "edition.reason.noKeys": "No key entered: the contour and Pi are applied, the providers get their keys later."
   }
 }

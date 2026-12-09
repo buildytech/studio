@@ -1,10 +1,10 @@
 import { For, Show, createSignal, onCleanup, type JSX } from "solid-js"
-import type { DesktopEditionApply } from "@buildy/agent-contract"
+import type { DesktopAdminKey, DesktopEditionApply } from "@buildy/agent-contract"
 import { ApiError } from "../chat/banner"
 import { useHost } from "../host/context"
 import { th, type HelpKey } from "../i18n/help"
 import { Box, Button, Text } from "../primitives"
-import { EditionPicker, editionReady, type EditionChoice } from "./EditionPicker"
+import { EditionPicker, SETTINGS_EDITION_CLASSES, keysEntered, type EditionChoice } from "./EditionPicker"
 
 const POLL_MS = 1500
 
@@ -20,6 +20,11 @@ export function EditionCard(): JSX.Element {
   const [st, setSt] = createSignal<DesktopEditionApply | null>(null)
   const [error, setError] = createSignal("")
   const [confirm, setConfirm] = createSignal(false)
+  /** The admin key state (root signs in with it); undefined until known. */
+  const [adminKey, setAdminKey] = createSignal<DesktopAdminKey | null>(null)
+  if (typeof host.desktopAdminKey === "function") {
+    void host.desktopAdminKey().then(setAdminKey).catch(() => undefined)
+  }
   let timer: ReturnType<typeof setTimeout> | undefined
   onCleanup(() => clearTimeout(timer))
 
@@ -37,6 +42,13 @@ export function EditionCard(): JSX.Element {
   if (typeof host.desktopEdition === "function") void poll()
 
   const running = () => st()?.state === "running"
+  /** Why Apply is off (shown under the button), or "" when it is on. */
+  const blocker = (): string => {
+    if (running()) return th("edition.reason.running")
+    if (adminKey()?.state === "none") return th("edition.reason.noAdminKey")
+    if (!choice()) return th("edition.reason.noFile")
+    return ""
+  }
   const apply = async () => {
     const c = choice()
     if (!c || running()) return
@@ -66,8 +78,13 @@ export function EditionCard(): JSX.Element {
             hint: th("edition.hint"),
             keysTitle: th("edition.keys"),
             keyHint: th("edition.keyHint"),
+            choose: th("edition.choose"),
+            none: th("edition.none"),
+            optional: th("edition.optional"),
+            skipNote: th("edition.skipNote"),
+            count: (n, total) => th("edition.count", { n, total }),
             summary: (i) => th("edition.summary", { edition: i.edition, contour: i.contour, agent: i.pi ? "Pi" : "Cursor SDK" }),
-          }} />
+          }} classes={SETTINGS_EDITION_CLASSES} />
         <Show when={st() && st()!.state !== "idle"}>
           <Box tag="ul" class="settings-steps" data-edition-steps>
             <For each={st()!.steps}>
@@ -93,12 +110,18 @@ export function EditionCard(): JSX.Element {
               <Button class="btn ghost" type="button" onClick={() => setConfirm(false)}>{th("edition.cancel")}</Button>
             </>
           }>
-            <Button class="btn primary" type="button" data-edition-apply disabled={running() || !choice() || !editionReady(choice())}
+            <Button class="btn primary" type="button" data-edition-apply disabled={blocker() !== ""}
               onClick={() => setConfirm(true)}>
               {running() ? th("edition.running") : th("edition.apply")}
             </Button>
           </Show>
         </Box>
+        <Show when={blocker()}>
+          {(r) => <Text class="settings-card-sub" role="status" data-edition-reason>{r()}</Text>}
+        </Show>
+        <Show when={!blocker() && choice() && choice()!.info.keyNames.length > 0 && keysEntered(choice()!) === 0}>
+          <Text class="settings-card-sub" data-edition-reason="nokeys">{th("edition.reason.noKeys")}</Text>
+        </Show>
       </Box>
     </Show>
   )

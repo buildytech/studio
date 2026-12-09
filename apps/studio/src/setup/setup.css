@@ -343,3 +343,8 @@
   .bsw-bar-fill { left: 0; width: 60%; }
   .bsw-phase-bar::after { transform: scaleX(1); }
 }
+
+/* Edition picker in the wizard: a visible file button, the file name beside it. */
+.edition-file-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.edition-file-pick { position: relative; overflow: hidden; cursor: pointer; }
+.edition-file { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; }
