@@ -421,6 +421,16 @@
     "git.repoPlaceholder": "owner/name",
     "git.newNamePlaceholder": "my-site",
     "git.baseUrlPlaceholder": "https://gitlab.com",
-    "git.publicRepo": "{repo} (public)"
+    "git.publicRepo": "{repo} (public)",
+    "git.timeout": "The server did not answer in time.",
+    "git.loadFailed": "Git accounts could not be shown: {error}",
+    "git.badAnswer": "The server's answer about git accounts was incomplete; it is shown as far as it could be read.",
+    "egress.blocked": "The server's egress allowlist blocks {hosts}. Allow these hosts to reach the provider.",
+    "egress.allow": "Allow {hosts} in egress",
+    "egress.confirmNote": "The desktop app asks you to confirm, then adds the hosts on the host as root with its admin key and refreshes the allowlist.",
+    "egress.cancelled": "Not allowed: the confirmation was declined.",
+    "egress.allowed": "{hosts} allowed in egress. Try again.",
+    "egress.manual": "This page cannot change the host. On the host, as root, run:",
+    "egress.retryAction": "Egress updated. Try the action again."
   }
 }

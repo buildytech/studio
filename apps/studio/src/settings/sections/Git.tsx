@@ -1,9 +1,11 @@
-import { For, Show, createSignal, type JSX } from "solid-js"
+import { ErrorBoundary, For, Show, createSignal, type JSX } from "solid-js"
 import type { GitAccount, GitAccountsInfo } from "../../host/types"
 import { api } from "../../api"
 import { t } from "../../i18n"
 import { tset } from "../../i18n/settings"
 import { Box, Button, Input, Label, Link, Select, SelectOption, Text } from "../../primitives"
+import { EgressOffer } from "../EgressOffer"
+import { GIT_LOAD_TIMEOUT_MS, egressNeedOf, normalizeGitAccounts, withTimeout, type EgressNeed } from "../git-accounts"
 
 /** The provider's display name. */
 export function providerLabel(info: GitAccountsInfo | null, id: string): string {
@@ -22,6 +24,25 @@ export function accountTitle(info: GitAccountsInfo | null, a: GitAccount): strin
  * masked hint only). Projects bind a repository with one of these accounts in Project settings > Git.
  */
 export default function Git(): JSX.Element {
+  return (
+    <ErrorBoundary
+      fallback={(e: unknown, reset: () => void) => (
+        <Box class="settings-cards">
+          <Text class="form-error settings-banner" role="alert" data-git-error>
+            {tset("git.loadFailed", { error: e instanceof Error ? e.message : String(e) })}
+          </Text>
+          <Box class="settings-actions">
+            <Button class="btn ghost" type="button" data-git-retry onClick={reset}>{t("common.retry")}</Button>
+          </Box>
+        </Box>
+      )}
+    >
+      <GitAccounts />
+    </ErrorBoundary>
+  )
+}
+
+function GitAccounts(): JSX.Element {
   const [info, setInfo] = createSignal<GitAccountsInfo | null>(null)
   const [provider, setProvider] = createSignal("github")
   const [baseUrl, setBaseUrl] = createSignal("")
@@ -29,12 +50,36 @@ export default function Git(): JSX.Element {
   const [busy, setBusy] = createSignal(false)
   const [error, setError] = createSignal("")
   const [notice, setNotice] = createSignal("")
+  const [problem, setProblem] = createSignal("")
+  const [egress, setEgress] = createSignal<EgressNeed | null>(null)
+  const [loading, setLoading] = createSignal(true)
 
-  const load = () =>
-    api
-      .gitAccounts()
-      .then(setInfo)
-      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
+  // Every answer is normalized: an odd shape is shown as a problem, never left as a silent "Loading…".
+  const take = (raw: unknown) => {
+    const n = normalizeGitAccounts(raw)
+    setInfo(n.info)
+    setProblem(n.problem ? tset("git.badAnswer") : "")
+    const eg = egressNeedOf(raw)
+    if (eg) setEgress(eg)
+  }
+  const fail = (e: unknown) => {
+    setError(e instanceof Error ? e.message : String(e))
+    setEgress(egressNeedOf(e))
+  }
+  let generation = 0
+  const load = async () => {
+    const g = ++generation
+    setLoading(true)
+    setError("")
+    try {
+      const raw = await withTimeout(api.gitAccounts(), GIT_LOAD_TIMEOUT_MS, tset("git.timeout"))
+      if (g === generation) take(raw)
+    } catch (e) {
+      if (g === generation) fail(e)
+    } finally {
+      if (g === generation) setLoading(false)
+    }
+  }
   void load()
 
   const run = async (what: () => Promise<GitAccountsInfo>, done?: string) => {
@@ -42,12 +87,13 @@ export default function Git(): JSX.Element {
     setBusy(true)
     setError("")
     setNotice("")
+    setEgress(null)
     try {
-      setInfo(await what())
+      take(await what())
       if (done) setNotice(done)
       return true
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e))
+      fail(e)
       return false
     } finally {
       setBusy(false)
@@ -73,7 +119,16 @@ export default function Git(): JSX.Element {
       <Show when={notice()}>
         <Text class="settings-notice" role="status">{notice()}</Text>
       </Show>
-      <Show when={info()} fallback={<Show when={!error()}><Text class="muted">{t("common.loading")}</Text></Show>}>
+      <Show when={problem()}>
+        <Text class="form-error settings-banner" role="alert" data-git-problem>{problem()}</Text>
+      </Show>
+      <Show when={egress()}>{(n) => <EgressOffer need={n()} onAllowed={() => setNotice(tset("egress.retryAction"))} />}</Show>
+      <Show when={!info() && (error() || !loading())}>
+        <Box class="settings-actions">
+          <Button class="btn ghost" type="button" data-git-retry onClick={() => void load()}>{t("common.retry")}</Button>
+        </Box>
+      </Show>
+      <Show when={info()} fallback={<Show when={!error() && loading()}><Text class="muted" data-git-loading>{t("common.loading")}</Text></Show>}>
         {(d) => (
           <>
             <Show when={!d().available}>

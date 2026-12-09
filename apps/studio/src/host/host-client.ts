@@ -15,6 +15,8 @@ import {
   type DesktopProvisionInput,
   type DesktopEditionApply,
   type DesktopEditionInfo,
+  type DesktopEgressInput,
+  type DesktopEgressResult,
   type DesktopEditionInput,
   type HostCapabilities,
   type HostDiagnostics,
@@ -119,7 +121,7 @@ export class HttpHostClient {
         typeof (body as { error?: unknown }).error === "string"
           ? (body as { error: string }).error
           : `HTTP ${res.status}`
-      throw new ApiError(res.status, msg)
+      throw new ApiError(res.status, msg, body)
     }
     if (res.status === 204) return undefined as T
     return res.json() as Promise<T>
@@ -155,6 +157,13 @@ export class HttpHostClient {
   readonly desktopEdition = () => this.request<DesktopEditionApply>("/desktop/edition")
   readonly desktopEditionStart = (input: DesktopEditionInput) =>
     this.request<DesktopEditionApply>("/desktop/edition", { method: "POST", body: JSON.stringify(input) })
+  /**
+   * Egress allow (desktop app only, ADR 0026 in vibechat-desktop): whether the app can add hosts to the container's
+   * egress allowlist on the host, and adding them (the app asks the OS to confirm first). 404 outside the app.
+   */
+  readonly desktopEgress = () => this.request<DesktopEgressResult>("/desktop/egress")
+  readonly desktopEgressAllow = (input: DesktopEgressInput) =>
+    this.request<DesktopEgressResult>("/desktop/egress", { method: "POST", body: JSON.stringify(input) })
   /** The server's Studio in the desktop app: the app's Save dialog, then the project's ZIP written there (404 elsewhere). */
   readonly desktopSaveArchive = (input: DesktopArchiveInput) =>
     this.request<DesktopArchive>("/desktop/archive", { method: "POST", body: JSON.stringify(input) })

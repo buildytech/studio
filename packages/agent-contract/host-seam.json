@@ -524,6 +524,14 @@
       "path": "/desktop/servers/mode"
     },
     {
+      "method": "GET",
+      "path": "/desktop/egress"
+    },
+    {
+      "method": "POST",
+      "path": "/desktop/egress"
+    },
+    {
       "method": "POST",
       "path": "/desktop/edition/parse"
     },

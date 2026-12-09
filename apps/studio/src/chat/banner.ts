@@ -12,11 +12,14 @@ export type ChatBannerModel = {
 
 export class ApiError extends Error {
   readonly status: number
+  /** The JSON error body ({ error, code?, ... }), for details such as the egress offer (ADR 0026 in vibechat-desktop). */
+  readonly body?: unknown
 
-  constructor(status: number, message: string) {
+  constructor(status: number, message: string, body?: unknown) {
     super(message)
     this.name = "ApiError"
     this.status = status
+    this.body = body
   }
 }
 

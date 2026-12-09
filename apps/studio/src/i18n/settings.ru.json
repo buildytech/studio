@@ -421,6 +421,16 @@
     "git.repoPlaceholder": "owner/name",
     "git.newNamePlaceholder": "my-site",
     "git.baseUrlPlaceholder": "https://gitlab.com",
-    "git.publicRepo": "{repo} (публичный)"
+    "git.publicRepo": "{repo} (публичный)",
+    "git.timeout": "Сервер не ответил вовремя.",
+    "git.loadFailed": "Не удалось показать git-аккаунты: {error}",
+    "git.badAnswer": "Ответ сервера о git-аккаунтах неполный; показано то, что удалось прочитать.",
+    "egress.blocked": "Список разрешённых исходящих адресов сервера блокирует {hosts}. Разрешите эти хосты, чтобы связаться с провайдером.",
+    "egress.allow": "Разрешить {hosts} в egress",
+    "egress.confirmNote": "Desktop-приложение попросит подтверждение, затем добавит хосты на хосте от root своим admin-ключом и обновит список.",
+    "egress.cancelled": "Не разрешено: подтверждение отклонено.",
+    "egress.allowed": "{hosts} разрешены в egress. Повторите действие.",
+    "egress.manual": "Эта страница не может изменить хост. На хосте от root выполните:",
+    "egress.retryAction": "Egress обновлён. Повторите действие."
   }
 }

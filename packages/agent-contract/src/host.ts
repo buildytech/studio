@@ -588,6 +588,12 @@ export const HOST_DESKTOP_ROUTES: readonly HostSeamRoute[] = [
   { method: "GET", path: "/desktop/capabilities" },
   { method: "GET", path: "/desktop/servers" },
   { method: "PUT", path: "/desktop/servers/mode" },
+  /**
+   * Egress allow (ADR 0026 in vibechat-desktop): add hosts (name or name:port) to the container's egress allowlist on
+   * the host, as root with the app's admin key, after a native confirmation. GET says whether the app can do it.
+   */
+  { method: "GET", path: "/desktop/egress" },
+  { method: "POST", path: "/desktop/egress" },
   /** Apply edition (BUI-59 in vibechat-desktop): read an edition.json's key names, apply it, and its progress. */
   { method: "POST", path: "/desktop/edition/parse" },
   { method: "GET", path: "/desktop/edition" },
@@ -937,3 +943,35 @@ export type DesktopEditionApply = z.infer<typeof DesktopEditionApplySchema>
 
 /** Default SSH user of the tunnel (port forwarding only, no shell). */
 export const DESKTOP_TUNNEL_USER = "vibechat-tunnel" as const
+
+/**
+ * Egress allow (ADR 0026 in vibechat-desktop). A server error answer may carry `code: "egress_blocked"` and
+ * `egress: EgressNeed` when the container's egress ACL refused the connection to a provider.
+ */
+export const EgressNeedSchema = z.object({
+  /** Allowlist lines: a host name, or name:port for a TCP port other than 443. */
+  hosts: z.array(z.string()),
+  /** Why they are needed, e.g. "git:gitverse" or "provider:gigachat". */
+  reason: z.string(),
+})
+export type EgressNeed = z.infer<typeof EgressNeedSchema>
+
+/** `POST /desktop/egress` body: the hosts to add and the reason shown in the native confirmation. */
+export const DesktopEgressInputSchema = EgressNeedSchema
+export type DesktopEgressInput = z.infer<typeof DesktopEgressInputSchema>
+
+/**
+ * `GET /desktop/egress` and `POST /desktop/egress`: `available` when the app has an admin key for the saved server;
+ * `added` the lines this call appended; `cancelled` when the owner declined the native confirmation; `manual` the
+ * commands for the host's root shell when the app cannot apply it.
+ */
+export const DesktopEgressResultSchema = z.object({
+  available: z.boolean(),
+  added: z.array(z.string()).optional(),
+  already: z.array(z.string()).optional(),
+  cancelled: z.boolean().optional(),
+  output: z.string().optional(),
+  manual: z.string().optional(),
+  problem: z.string().optional(),
+})
+export type DesktopEgressResult = z.infer<typeof DesktopEgressResultSchema>
