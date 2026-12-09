@@ -1,14 +1,15 @@
 /* @refresh reload */
 import { Match, Show, Switch, createEffect, createSignal, lazy, onCleanup, type JSX } from "solid-js"
 import { render } from "solid-js/web"
-import type { DesktopConnection } from "@buildy/agent-contract"
+import type { DesktopConnection, DesktopServer, DesktopServers } from "@buildy/agent-contract"
 import { api } from "../api"
 import { HostProvider } from "../host/context"
 import { loadUiCatalog, t } from "../i18n"
 import { Box, Button, Text } from "../primitives"
+import { ServerList } from "../ServerList"
 import { ServerSettings } from "../ServerSettings"
 import { UpdateScreen } from "../UpdateScreen"
-import { firstTab, shellView } from "./view"
+import { firstTab, serversParam, shellView } from "./view"
 import { ThemeToggle } from "./ThemeToggle"
 import type { SetupView } from "../setup/model"
 import "../styles/app.css"
@@ -33,12 +34,25 @@ function Shell(): JSX.Element {
   const [tab, setTab] = createSignal<"connect" | "setup" | null>(null)
   const [error, setError] = createSignal("")
   const [setupView, setSetupView] = createSignal<SetupView>("start")
+  // Saved servers (ADR 0023 in vibechat-desktop): the list, the Add server form (File > Add server opens
+  // /?servers=add) and another saved server shown in the form.
+  const [servers, setServers] = createSignal<DesktopServers | null>(null)
+  const [adding, setAdding] = createSignal(serversParam(typeof location === "undefined" ? "" : location.search) === "add")
+  const [editing, setEditing] = createSignal<DesktopServer | null>(null)
+  const loadServers = async () => {
+    try {
+      setServers(await api.desktopServers())
+    } catch {
+      setServers(null) // an app before 0.2.44 (or a server's origin): no list
+    }
+  }
   let timer: ReturnType<typeof setTimeout> | undefined
   const load = async () => {
     clearTimeout(timer)
     try {
       const c = await api.desktopConnection()
       setConn(c)
+      void loadServers()
       setError("")
       if (c.connecting) timer = setTimeout(() => void load(), POLL_MS)
     } catch (e) {
@@ -48,7 +62,8 @@ function Shell(): JSX.Element {
   }
   void load()
   onCleanup(() => clearTimeout(timer))
-  const current = () => tab() ?? firstTab(conn())
+  const fromMenu = serversParam(typeof location === "undefined" ? "" : location.search) !== null
+  const current = () => tab() ?? (fromMenu ? "connect" : firstTab(conn(), servers()?.servers.length ?? 0))
 
   // Connected, the app moves the window to the server's Studio itself; if this page is still here after
   // STUCK_MS (the window was sent back here, or the Studio did not load), offer Try again and Back, never a dead end.
@@ -80,8 +95,23 @@ function Shell(): JSX.Element {
   const back = () => act(() => api.desktopDisconnect(false))
   const onChange = (c: DesktopConnection) => {
     setConn(c)
+    setAdding(false)
+    setEditing(null)
+    void loadServers()
     if (c.connecting) void load()
   }
+  const multi = () => servers()?.multiServer === true
+  /** Switching: the app closes the current connection (SSH, ports, previews) before it opens this one. */
+  const connectSaved = (s: DesktopServer) => act(() => api.desktopConnect({ id: s.id, address: s.address, user: s.user }))
+  const forgetSaved = (s: DesktopServer) => act(() => api.desktopForgetServer(s.id))
+  const setMode = async (on: boolean) => {
+    setServers(await api.desktopServerMode(on))
+    setEditing(null)
+    setAdding(false)
+    await load()
+  }
+  const toTarget = (s: DesktopServer): DesktopConnection["target"] =>
+    ({ id: s.id, label: s.label, address: s.address, user: s.user, hostKeyFingerprint: s.hostKeyFingerprint, tokenSaved: s.tokenSaved })
 
   return (
     <HostProvider client={api}>
@@ -133,7 +163,26 @@ function Shell(): JSX.Element {
                       </Button>
                     </Box>
                     </Show>
-                    <Show when={current() === "setup"} fallback={<ServerSettings conn={c()} onChange={onChange} />}>
+                    <Show when={current() !== "setup" && servers()}>
+                      {(list) => (
+                        <ServerList servers={list()} busy={busy()} onConnect={(s) => void connectSaved(s)}
+                          onEdit={(s) => { setAdding(false); setEditing(s) }} onForget={(s) => void forgetSaved(s)}
+                          onAdd={() => { setEditing(null); setAdding(true) }} onMode={setMode} />
+                      )}
+                    </Show>
+                    <Show when={current() === "setup"} fallback={
+                      <Switch fallback={<ServerSettings conn={c()} onChange={onChange} />}>
+                        <Match when={multi() && (adding() || (servers()?.servers.length ?? 0) === 0)}>
+                          <ServerSettings conn={c()} onChange={onChange} fresh onCancel={adding() ? () => setAdding(false) : undefined} />
+                        </Match>
+                        <Match when={multi() ? editing() : null} keyed>
+                          {(s) => <ServerSettings conn={c()} onChange={onChange} target={toTarget(s)} onCancel={() => setEditing(null)} />}
+                        </Match>
+                        <Match when={multi()}>
+                          <></>
+                        </Match>
+                      </Switch>
+                    }>
                       <ServerSetup onDone={() => void load()} onView={setSetupView} />
                     </Show>
                     <Show when={current() !== "setup" || setupView() === "start"}>

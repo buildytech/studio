@@ -7,6 +7,10 @@ import {
   DesktopProvisionInputSchema,
   DesktopProvisionSchema,
   HOST_DESKTOP_ROUTES,
+  DesktopCapabilitiesSchema,
+  DesktopServerModeInputSchema,
+  DesktopServerSchema,
+  DesktopServersSchema,
   HOST_REMOTE_ROUTES,
   HOST_SEAM_ROUTES,
   HOST_SESSION_PATH,
@@ -110,6 +114,23 @@ describe("desktop host seam (docs/adr/0002)", () => {
       expect(r.path.startsWith("/desktop/")).toBe(true)
       expect(others.has(`${r.method} ${r.path}`)).toBe(false)
     }
+  })
+
+  test("saved servers (ADR 0023 in vibechat-desktop) parse and carry no secret", () => {
+    const list = DesktopServersSchema.parse({
+      multiServer: true,
+      servers: [
+        { id: "a1b2c3d4e5f60718", label: "EU stand", address: "srv.example", user: "vibechat-tunnel", hostKeyFingerprint: "", tokenSaved: true, current: true, connected: false },
+      ],
+    })
+    expect(list.servers[0].label).toBe("EU stand")
+    expect(Object.keys(DesktopServerSchema.shape).some((k) => /token$|secret|password/i.test(k))).toBe(false)
+    expect(DesktopCapabilitiesSchema.parse({ multiServer: false, manageServers: true }).multiServer).toBe(false)
+    expect(DesktopServerModeInputSchema.parse({ multiServer: false }).multiServer).toBe(false)
+    expect(DesktopConnectInputSchema.parse({ address: "srv.example", user: "u", id: "a1b2c3d4e5f60718" }).id).toBe("a1b2c3d4e5f60718")
+    expect(() => DesktopConnectInputSchema.parse({ address: "srv.example", user: "u", label: "x".repeat(65) })).toThrow()
+    const paths = HOST_DESKTOP_ROUTES.map((r) => `${r.method} ${r.path}`)
+    for (const p of ["GET /desktop/capabilities", "GET /desktop/servers", "PUT /desktop/servers/mode"]) expect(paths).toContain(p)
   })
 
   test("desktop connection parses both modes", () => {

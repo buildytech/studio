@@ -283,6 +283,23 @@
     "studio.projectContent": "Content",
     "studio.projectGraph": "Graph",
     "studio.projectDomain": "Domain & publish",
-    "studio.projectGit": "Git"
+    "studio.projectGit": "Git",
+    "servers.title": "Servers",
+    "servers.lead": "Servers saved in this app. One is connected at a time; switching closes the current connection first.",
+    "servers.add": "Add server",
+    "servers.addTitle": "Add a server",
+    "servers.cancel": "Cancel",
+    "servers.connect": "Connect",
+    "servers.connected": "connected",
+    "servers.current": "last used",
+    "servers.empty": "No servers saved yet.",
+    "servers.forget": "Forget",
+    "servers.label": "Name (optional)",
+    "servers.mode": "Several servers",
+    "servers.modeHint": "Keep several servers in this app and switch between them. Off: one server, as in earlier versions.",
+    "servers.modeOffRefused": "Forget all servers but one before turning this off.",
+    "servers.noToken": "No host token saved: open it in the form and paste one.",
+    "servers.edit": "Open in the form",
+    "servers.remoteHint": "To add or switch servers, use File → Switch server (macOS: the app menu) or Add server."
   }
 }

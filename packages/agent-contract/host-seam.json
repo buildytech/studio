@@ -502,6 +502,18 @@
     {
       "method": "POST",
       "path": "/desktop/update"
+    },
+    {
+      "method": "GET",
+      "path": "/desktop/capabilities"
+    },
+    {
+      "method": "GET",
+      "path": "/desktop/servers"
+    },
+    {
+      "method": "PUT",
+      "path": "/desktop/servers/mode"
     }
   ],
   "desktopConnection": [
@@ -618,5 +630,26 @@
     "finishedAt",
     "at",
     "serverVersion"
+  ],
+  "desktopCapabilities": [
+    "multiServer",
+    "manageServers"
+  ],
+  "desktopServers": [
+    "multiServer",
+    "servers"
+  ],
+  "desktopServer": [
+    "id",
+    "label",
+    "address",
+    "user",
+    "hostKeyFingerprint",
+    "tokenSaved",
+    "current",
+    "connected"
+  ],
+  "desktopServerModeInput": [
+    "multiServer"
   ]
 }

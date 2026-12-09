@@ -14,3 +14,7 @@
   color: var(--foreground);
   cursor: pointer;
 }
+/* Saved servers (ADR 0023 in vibechat-desktop): the toggle row and one bordered row per server. Tokens only. */
+.shell-switch { display: flex; align-items: center; gap: 8px; margin-block: 8px; }
+.shell-servers { display: grid; gap: 12px; margin: 12px 0; padding: 0; list-style: none; }
+.shell-server { padding: 12px; border: 1px solid var(--border); border-radius: 8px; }

@@ -14,6 +14,12 @@ export function shellView(conn: DesktopConnection | null | undefined): ShellView
 }
 
 /** The start screen opens on the setup wizard when no server was saved yet, else on Connect. */
-export function firstTab(conn: DesktopConnection | null | undefined): "connect" | "setup" {
-  return conn?.target ? "connect" : "setup"
+export function firstTab(conn: DesktopConnection | null | undefined, saved = 0): "connect" | "setup" {
+  return conn?.target || saved > 0 ? "connect" : "setup"
+}
+
+/** File > Add server and Switch server open the start screen with ?servers=add or ?servers=list (ADR 0023 in vibechat-desktop). */
+export function serversParam(search: string): "add" | "list" | null {
+  const v = new URLSearchParams(search).get("servers")
+  return v === "add" || v === "list" ? v : null
 }

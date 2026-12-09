@@ -21,10 +21,19 @@ const PROBLEM_TEXT: Partial<Record<DesktopProblemCode, MessageKey>> = {
 export function ServerSettings(props: {
   conn: DesktopConnection
   onChange: (conn: DesktopConnection) => void
+  /**
+   * Multi-server start screen (ADR 0023 in vibechat-desktop): `fresh` is the Add server form (empty fields and a
+   * name); `target` shows another saved server in the form instead of the connection's.
+   */
+  fresh?: boolean
+  target?: DesktopConnection["target"]
+  onCancel?: () => void
 }): JSX.Element {
   const host = useHost()
-  const [address, setAddress] = createSignal(props.conn.target?.address ?? "")
-  const [user, setUser] = createSignal(props.conn.target?.user ?? DESKTOP_TUNNEL_USER)
+  const saved = () => (props.fresh ? undefined : props.target ?? props.conn.target)
+  const [address, setAddress] = createSignal(saved()?.address ?? "")
+  const [user, setUser] = createSignal(saved()?.user ?? DESKTOP_TUNNEL_USER)
+  const [label, setLabel] = createSignal("")
   const [token, setToken] = createSignal("")
   const [busy, setBusy] = createSignal(false)
   const [copied, setCopied] = createSignal(false)
@@ -37,7 +46,12 @@ export function ServerSettings(props: {
     return key ? t(key) : ""
   }
   const canConnect = () =>
-    !busy() && address().trim() !== "" && user().trim() !== "" && (token().trim() !== "" || !!props.conn.target?.tokenSaved)
+    !busy() && address().trim() !== "" && user().trim() !== "" && (token().trim() !== "" || sameSaved())
+  /** The form still names the saved server, whose token is in the keychain. */
+  const sameSaved = () => {
+    const s = saved()
+    return !!s?.tokenSaved && s.address === address().trim() && s.user === user().trim()
+  }
 
   const run = async (op: () => Promise<DesktopConnection>) => {
     if (busy()) return
@@ -58,6 +72,7 @@ export function ServerSettings(props: {
         address: address().trim(),
         user: user().trim(),
         ...(token().trim() ? { token: token().trim() } : {}),
+        ...(props.fresh && label().trim() ? { label: label().trim() } : {}),
       })
       setToken("")
       return conn
@@ -86,6 +101,13 @@ export function ServerSettings(props: {
           <>
             <Text class="settings-card-sub">{t("server.leadLocal")}</Text>
             <Text class="settings-card-sub">{t("server.debianOnly")}</Text>
+            <Show when={props.fresh}>
+              <Label class="field">
+                {t("servers.label")}
+                <Input class="input" type="text" autocomplete="off" maxLength={64}
+                  value={label()} onInput={(e) => setLabel(e.currentTarget.value)} data-server-label />
+              </Label>
+            </Show>
             <Label class="field">
               {t("server.address")}
               <Input class="input" type="text" autocomplete="off" spellcheck={false}
@@ -102,14 +124,14 @@ export function ServerSettings(props: {
                 value={token()} onInput={(e) => setToken(e.currentTarget.value)} />
             </Label>
             <Text class="settings-card-sub">
-              {props.conn.target?.tokenSaved ? t("server.tokenSaved") : t("server.tokenHint")}
+              {saved()?.tokenSaved ? t("server.tokenSaved") : t("server.tokenHint")}
             </Text>
             <Text tag="h3" class="settings-card-title">{t("server.keyTitle")}</Text>
             <Text class="settings-card-sub">{t("server.keyHint")}</Text>
             <Text tag="pre" class="settings-code">{setup()}</Text>
-            <Show when={props.conn.target?.hostKeyFingerprint} fallback={<Text class="settings-card-sub">{t("server.hostKeyFirst")}</Text>}>
+            <Show when={saved()?.hostKeyFingerprint} fallback={<Text class="settings-card-sub">{t("server.hostKeyFirst")}</Text>}>
               <Text class="settings-masked">
-                {t("server.hostKey")} <Text tag="code">{props.conn.target?.hostKeyFingerprint}</Text>
+                {t("server.hostKey")} <Text tag="code">{saved()?.hostKeyFingerprint}</Text>
               </Text>
             </Show>
             <Box class="settings-actions">
@@ -119,9 +141,17 @@ export function ServerSettings(props: {
               <Button class="btn ghost" type="button" onClick={() => void copy()}>
                 {copied() ? t("server.copied") : t("server.copy")}
               </Button>
-              <Show when={props.conn.target}>
-                <Button class="btn ghost" type="button" disabled={busy()} onClick={() => void run(() => host.desktopDisconnect(true))}>
-                  {t("server.forget")}
+              <Show when={saved()}>
+                {(s) => (
+                  <Button class="btn ghost" type="button" disabled={busy()}
+                    onClick={() => void run(() => (s().id ? host.desktopForgetServer(s().id!) : host.desktopDisconnect(true)))}>
+                    {t("server.forget")}
+                  </Button>
+                )}
+              </Show>
+              <Show when={props.onCancel}>
+                <Button class="btn ghost" type="button" disabled={busy()} onClick={() => props.onCancel?.()}>
+                  {t("servers.cancel")}
                 </Button>
               </Show>
             </Box>
@@ -131,6 +161,9 @@ export function ServerSettings(props: {
         {(target) => (
           <>
             <Text class="settings-card-sub">{t("server.leadRemote")}</Text>
+            <Show when={target().label}>
+              <Text class="settings-masked"><Text tag="strong">{target().label}</Text></Text>
+            </Show>
             <Text class="settings-masked">{t("server.connectedTo", { address: target().address, user: target().user })}</Text>
             <Text class="settings-masked">
               {t("server.hostKey")} <Text tag="code">{target().hostKeyFingerprint}</Text>
@@ -142,6 +175,9 @@ export function ServerSettings(props: {
             </Show>
             <Show when={props.conn.serverOutdated}>
               <Text class="form-error">{t("server.outdated")}</Text>
+            </Show>
+            <Show when={target().id}>
+              <Text class="settings-card-sub">{t("servers.remoteHint")}</Text>
             </Show>
             <Box class="settings-actions">
               <Button class="btn ghost" type="button" disabled={busy()} onClick={() => void run(() => host.desktopDisconnect(false))}>

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import type { DesktopConnection } from "@buildy/agent-contract"
-import { firstTab, shellView } from "./view"
+import { firstTab, serversParam, shellView } from "./view"
 
 const base: DesktopConnection = { mode: "local", appVersion: "0.2.0", appProtocol: 1, sshPublicKey: "ssh-ed25519 AAAA" }
 
@@ -16,5 +16,12 @@ describe("shellView", () => {
   test("first tab", () => {
     expect(firstTab(base)).toBe("setup")
     expect(firstTab({ ...base, target: { address: "a", user: "u", hostKeyFingerprint: "", tokenSaved: true } })).toBe("connect")
+    expect(firstTab(base, 2)).toBe("connect")
+  })
+  test("menu parameter", () => {
+    expect(serversParam("?servers=add")).toBe("add")
+    expect(serversParam("?servers=list&lang=ru")).toBe("list")
+    expect(serversParam("?servers=evil")).toBeNull()
+    expect(serversParam("")).toBeNull()
   })
 })

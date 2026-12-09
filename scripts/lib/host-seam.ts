@@ -11,7 +11,11 @@ import {
   DesktopArchiveSchema,
   DesktopAdminKeyExportSchema,
   DesktopAdminKeySchema,
+  DesktopCapabilitiesSchema,
   DesktopConnectionSchema,
+  DesktopServerModeInputSchema,
+  DesktopServerSchema,
+  DesktopServersSchema,
   DesktopProvisionInputSchema,
   DesktopProvisionSchema,
   HOST_DESKTOP_ROUTES,
@@ -69,6 +73,10 @@ export function hostSeamJson(): string {
     hostAdminKeyHandoff: Object.keys(HostAdminKeyHandoffSchema.shape),
     hostUpdateStatus: Object.keys(HostUpdateStatusSchema.shape),
     desktopUpdate: Object.keys(DesktopUpdateSchema.shape),
+    desktopCapabilities: Object.keys(DesktopCapabilitiesSchema.shape),
+    desktopServers: Object.keys(DesktopServersSchema.shape),
+    desktopServer: Object.keys(DesktopServerSchema.shape),
+    desktopServerModeInput: Object.keys(DesktopServerModeInputSchema.shape),
   }
   return `${JSON.stringify(doc, null, 2)}\n`
 }

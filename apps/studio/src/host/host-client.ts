@@ -8,7 +8,9 @@ import {
   type DesktopAdminKey,
   type DesktopAdminKeyExport,
   type DesktopUpdate,
+  type DesktopCapabilities,
   type DesktopConnection,
+  type DesktopServers,
   type DesktopProvision,
   type DesktopProvisionInput,
   type HostCapabilities,
@@ -129,6 +131,16 @@ export class HttpHostClient {
     this.request<DesktopConnection>("/desktop/connection", { method: "PUT", body: JSON.stringify(input) })
   readonly desktopDisconnect = (forget = false) =>
     this.request<DesktopConnection>(`/desktop/connection${forget ? "?forget=1" : ""}`, { method: "DELETE" })
+  /**
+   * Saved servers (desktop app, ADR 0023 in vibechat-desktop). Capabilities in both modes; the list, forgetting another
+   * server and the multi-server toggle only on the app's start screen (a server's Studio gets 403).
+   */
+  readonly desktopCapabilities = () => this.request<DesktopCapabilities>("/desktop/capabilities")
+  readonly desktopServers = () => this.request<DesktopServers>("/desktop/servers")
+  readonly desktopServerMode = (multiServer: boolean) =>
+    this.request<DesktopServers>("/desktop/servers/mode", { method: "PUT", body: JSON.stringify({ multiServer }) })
+  readonly desktopForgetServer = (id: string) =>
+    this.request<DesktopConnection>(`/desktop/connection?forget=1&id=${encodeURIComponent(id)}`, { method: "DELETE" })
   /** The setup wizard of a new server (local mode only): its progress, and a new run. */
   readonly desktopProvision = () => this.request<DesktopProvision>("/desktop/provision")
   readonly desktopProvisionStart = (input: DesktopProvisionInput) =>

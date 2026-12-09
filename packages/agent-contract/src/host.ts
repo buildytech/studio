@@ -566,7 +566,56 @@ export const HOST_DESKTOP_ROUTES: readonly HostSeamRoute[] = [
   /** On-demand official server update (ADR 0007 in vibechat-desktop): start it, and its status (the app calls the Bearer host routes). */
   { method: "GET", path: "/desktop/update" },
   { method: "POST", path: "/desktop/update" },
+  /**
+   * Saved servers (ADR 0023 in vibechat-desktop): what the app can do, the list, and the multi-server toggle. The list
+   * and the toggle are answered only in the app's own origin (the start screen), never through the proxy, so a
+   * server's Studio cannot add, switch or forget servers; `GET /desktop/capabilities` is answered in both.
+   */
+  { method: "GET", path: "/desktop/capabilities" },
+  { method: "GET", path: "/desktop/servers" },
+  { method: "PUT", path: "/desktop/servers/mode" },
 ]
+
+/**
+ * `GET /desktop/capabilities` (ADR 0023 in vibechat-desktop). `multiServer`: several saved servers, one connection at
+ * a time (the default since 0.2.44); false: one saved server, exactly as before. `manageServers`: this origin may
+ * add, switch and forget servers (the app's start screen); false in a server's Studio.
+ */
+export const DesktopCapabilitiesSchema = z.object({
+  multiServer: z.boolean(),
+  manageServers: z.boolean(),
+})
+export type DesktopCapabilities = z.infer<typeof DesktopCapabilitiesSchema>
+
+/** One saved server in `GET /desktop/servers` (no secrets: the host token stays in the OS keychain). */
+export const DesktopServerSchema = z.object({
+  /** Stable random id; the keychain item of its host token is `host-token:<id>`. Empty in single-server mode. */
+  id: z.string(),
+  /** The owner's name for it (the address when none was given). */
+  label: z.string(),
+  address: z.string().min(1),
+  user: z.string().min(1),
+  /** `SHA256:…` of its pinned SSH host key; empty until the first connect. */
+  hostKeyFingerprint: z.string(),
+  tokenSaved: z.boolean(),
+  /** The selected server (the one the app reconnects to at start when it was connected). */
+  current: z.boolean(),
+  /** The window's live connection is to this server. */
+  connected: z.boolean(),
+})
+export type DesktopServer = z.infer<typeof DesktopServerSchema>
+
+export const DesktopServersSchema = z.object({
+  multiServer: z.boolean(),
+  servers: z.array(DesktopServerSchema),
+})
+export type DesktopServers = z.infer<typeof DesktopServersSchema>
+
+/** `PUT /desktop/servers/mode`: turning it off is refused (409) while more than one server is saved. */
+export const DesktopServerModeInputSchema = z.object({
+  multiServer: z.boolean(),
+})
+export type DesktopServerModeInput = z.infer<typeof DesktopServerModeInputSchema>
 
 /**
  * The server's admin key (ADR 0006 in vibechat-desktop): an ed25519 key for root of the server, separate from the
@@ -669,6 +718,9 @@ export const DesktopConnectionSchema = z.object({
       hostKeyFingerprint: z.string(),
       /** A host token is in the keychain. */
       tokenSaved: z.boolean(),
+      /** Multi-server mode (ADR 0023 in vibechat-desktop): the saved server's id and name. */
+      id: z.string().optional(),
+      label: z.string().optional(),
     })
     .optional(),
   /** The server's hello, once connected (or when the protocol check failed). */
@@ -693,6 +745,13 @@ export const DesktopConnectInputSchema = z.object({
   user: z.string().min(1).max(64),
   /** The host token from `vibechat-server token new`; omitted to reuse the one in the keychain. */
   token: z.string().max(256).optional(),
+  /**
+   * Multi-server mode: a saved server's id (switch to it; address and user must be its own). Omitted: the saved
+   * server with this address and user, or a new one. Only the app's start screen may name another server.
+   */
+  id: z.string().max(64).optional(),
+  /** A new server's name (shown in the list); the address when omitted. */
+  label: z.string().max(64).optional(),
 })
 export type DesktopConnectInput = z.infer<typeof DesktopConnectInputSchema>
 
